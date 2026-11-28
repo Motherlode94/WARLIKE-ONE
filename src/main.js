@@ -1,4 +1,4 @@
-import * as T from 'three';import {districts,entrance,nearby,walkable,destination} from './world.js';import './style.css';
+import * as T from 'three';import {districts,entrance,nearby,walkable,destination} from './world.js';
 const scene=new T.Scene();scene.background=new T.Color(0x15152e);scene.fog=new T.FogExp2(0x15152e,.009);const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);document.querySelector('#world').append(renderer.domElement);
 scene.add(new T.HemisphereLight(0xb9caff,0x222039,2));const light=new T.DirectionalLight(0xffb9df,2);light.position.set(15,30,10);scene.add(light);
 function cube(w,h,d,x,y,z,color,emissive=0){const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,emissive,emissiveIntensity:.8}));m.position.set(x,y,z);scene.add(m);return m}
