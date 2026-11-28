@@ -26,3 +26,25 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 
 @media(pointer:coarse){.who{bottom:160px;width:110px}}
 @media(max-width:600px){.who{width:100px}.who small{display:none}}
+
+/* Entraînement */
+#tuto{position:fixed;top:16px;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 32px));padding:12px 16px;background:#11182de8;border:1px solid #8276b766;border-radius:12px}
+#tuto h2{margin:0 0 6px;font-size:15px;letter-spacing:1px;color:#c9b8ff}#steps{display:flex;gap:6px;margin:0;padding:0;list-style:none;flex-wrap:wrap}
+#steps li{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid #39406a;color:#8e8ab0}#steps li.done{color:#0f1124;background:#5dffb0;border-color:#5dffb0}#steps li.now{color:#fff;border-color:#fff;font-weight:700}
+#stepHint{margin:8px 0 0;font-size:14px}
+#hpbar{position:fixed;left:16px;bottom:16px;display:grid;grid-template-columns:auto 180px auto;gap:4px 10px;align-items:center;padding:10px 14px;background:#11182de8;border:1px solid #8276b766;border-radius:12px}
+#hpbar div{height:10px;border-radius:6px;background:#2a2d48;overflow:hidden}#hpfill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff4d6d,#5dffb0);transition:width .2s}#hpbar small{grid-column:1/-1;color:#bcbad7}
+#crosshair{position:fixed;left:50%;top:46%;width:22px;height:22px;margin:-11px;border:2px solid #ffffffcc;border-radius:50%;pointer-events:none}#crosshair::after{content:"";position:absolute;left:8px;top:8px;width:2px;height:2px;background:#fff}
+#prompt{position:fixed;left:50%;top:60%;transform:translateX(-50%);margin:0;padding:8px 14px;background:#11182de8;border:1px solid #c9b8ff;border-radius:999px;font-weight:700}
+#toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);margin:0;padding:10px 16px;max-width:min(560px,90vw);text-align:center;background:#1b2140ee;border-radius:10px;font-weight:600}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;box-shadow:inset 0 0 160px #ff2244}#flash.heal{box-shadow:inset 0 0 160px #3dff8a}
+#fade{position:fixed;inset:0;background:#c9b8ff;pointer-events:none;opacity:0;transition:opacity .6s}
+body.tuto #hud .row,body.tuto #minimap,body.tuto #hud .help,body.tuto #near{display:none}body.tuto #hud{display:none}
+@media(pointer:coarse){#touch #fireBtn:not([hidden]),#touch #useBtn:not([hidden]){display:block;grid-column:span 1}#hpbar{bottom:auto;top:110px}#hpbar{grid-template-columns:auto 110px auto}}
+
+.found{position:fixed;top:194px;right:16px;margin:0;padding:8px 12px;border-radius:999px;background:#11182de8;border:1px solid #ffc35a88;color:#ffe3a8;font-weight:700}
+#journal{width:min(560px,calc(100vw - 24px))}#journalList{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px;max-height:55vh;overflow:auto}
+#journalList li{display:grid;padding:8px 10px;border:1px solid #39406a;border-radius:8px}#journalList li.ok{border-color:#ffc35a;background:#2a2410}#journalList small{color:#bcbad7}
+body.tuto .found{top:16px}
+@media(max-width:600px){.found{top:136px}}
+[hidden]{display:none!important}

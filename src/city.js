@@ -120,13 +120,12 @@ export function buildCity(scene){const anim=[];const add=(m,x,y,z)=>{m.position.
  place(scene,'warlike/scifi-command-console.glb',{...fore(D('engine'),-7.2,-.2),fit:1.6});place(scene,'city/computer-large.glb',{...fore(D('engine'),7.2,-.2),fit:1.6});
  place(scene,'warlike/armored-supply-crate.glb',{...fore(D('business'),7.2,-.2),fit:1.1});place(scene,'warlike/armored-supply-crate.glb',{...fore(D('business'),7.2,-1.4),fit:1});
  place(scene,'city/tv-1.glb',{...fore(D('modeliser'),-7.2,-.2),fit:1.8});place(scene,'city/tv-2.glb',{...fore(D('studio'),7.2,-.2),fit:1.8});
- for(const id of ['library'])for(const sd of[-7.2,7.2])place(scene,'city/prop-planter-single.glb',{...fore(D(id),sd,-.2),fit:1.4});
  place(scene,'warlike/radar-station.glb',{x:D("heart").x+4.2,y:24,z:D("heart").z-4.2,height:3});
  for(const l of landmarks)place(scene,'warlike/'+l.id+'.glb',{x:l.x,z:l.z,ry:Math.atan2(-l.x,-l.z),height:l.id==='mars-habitat'?4:5});
  for(const [x,z] of [[-43,-43],[43,-43],[-43,43],[43,43]])place(scene,'warlike/guard-tower.glb',{x,z,ry:Math.atan2(-x,-z),height:9});
  for(const x of[-3,0,3])place(scene,'warlike/concrete-road-block.glb',{x,z:38.4,height:.9});
  // Toits : climatiseurs et antennes du kit cyberpunk
  districts.forEach((d,i)=>{const h=d.id==='heart'?32:12.5;place(scene,'city/ac-stacked.glb',{x:d.x-2.5,y:h,z:d.z+2,height:1.6,ry:i});place(scene,'city/antenna-'+(i%2+1)+'.glb',{x:d.x-2,y:h,z:d.z-2.5,height:3})});
- for(let i=0;i<8;i++){const a=(i+.5)/8*6.283;place(scene,'city/prop-bollard.glb',{x:Math.cos(a)*plaza.r,z:Math.sin(a)*plaza.r,height:.8})}
+ for(let i=0;i<8;i++){const a=(i+.5)/8*6.283;place(scene,'tuto/light-square.glb',{x:Math.cos(a)*plaza.r,z:Math.sin(a)*plaza.r,height:.5})}
 
  return {update:t=>anim.forEach(f=>f(t))}}

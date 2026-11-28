@@ -33,7 +33,7 @@ export function makeFigure(p){const g=new T.Group(),home=homeOf(p),kind=gearOf[p
  const shadow=new T.Mesh(new T.CircleGeometry(.5,24),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.03;
  const acc=gear(kind,home.color);g.add(shadow,ring,acc);
  g.userData.motion='Idle';g.userData.setMotion=name=>{g.userData.motion=name;g.userData.play?.(name)};
- characterModel(p,home.color).then(m=>{if(!m)return;stand.clear();stand.add(m.root);mixers.add(m.mixer);g.userData.mixer=m.mixer;g.userData.play=m.play;m.play(g.userData.motion);
+ characterModel(p,home.color).then(m=>{if(!m)return;stand.clear();stand.add(m.root);g.userData.root=m.root;g.userData.onModel?.(m.root);mixers.add(m.mixer);g.userData.mixer=m.mixer;g.userData.play=m.play;m.play(g.userData.motion);
   if(kind==='helmet'||kind==='headset')acc.visible=false;if(kind==='halo')acc.position.y=-.05});
  g.userData.dispose=()=>{if(g.userData.mixer)mixers.delete(g.userData.mixer)};
  return g}

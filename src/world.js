@@ -41,3 +41,19 @@ export const personaById=id=>personas.find(p=>p.id===id)??null;
 // Apparition à sept pas de l’entrée du district, tourné vers la porte.
 export function spawnFor(p){const d=homeOf(p),e=entrance(d);const x=e.x===d.x?e.x:e.x-Math.sign(d.x-e.x)*7,z=e.x===d.x?e.z+7:e.z;return {x,z,yaw:Math.atan2(x-d.x,z-d.z)}}
 export function cleanName(s){return String(s??'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16)}
+
+// Découvertes : fragments à ramasser et secrets à activer (E), dans le hub et dans l'entraînement.
+export const SECRETS=[
+ {id:'frag-heart',where:'hub',kind:'fragment',x:0,z:-36,title:'Fragment du Nexus',hint:'Derrière la plus haute tour.'},
+ {id:'frag-engine',where:'hub',kind:'fragment',x:-33,z:-24,title:'Fragment du moteur',hint:'Dans l’ombre d’ENGINE, côté mur.'},
+ {id:'frag-garden',where:'hub',kind:'fragment',x:27,z:36,title:'Fragment du jardin',hint:'Parmi les arbres du sud.'},
+ {id:'frag-habitat',where:'hub',kind:'fragment',x:-36,z:-27,title:'Fragment martien',hint:'Près de l’habitat de Mars.'},
+ {id:'frag-warehouse',where:'hub',kind:'fragment',x:36,z:-27,title:'Fragment de l’entrepôt',hint:'Derrière l’entrepôt industriel.'},
+ {id:'crate-business',where:'hub',kind:'interact',x:18.8,z:25.2,r:2.2,title:'Caisse de ravitaillement',hint:'Les caisses de BUSINESS ne sont pas toutes vides.',label:'E · Ouvrir la caisse'},
+ {id:'concert-studio',where:'hub',kind:'interact',x:17,z:-25.6,r:2.2,title:'Concert de SEVEN',hint:'Une scène attend à côté de STUDIO.',label:'E · Lancer le concert'},
+ {id:'fountain-lore',where:'hub',kind:'interact',x:0,z:0,r:4.8,title:'Hologramme des sagas',hint:'La fontaine centrale raconte des histoires.',label:'E · Écouter l’hologramme'},
+ {id:'pug',where:'hub',kind:'interact',x:-6,z:10,r:2,title:'Monsieur Carlin',hint:'Quelqu’un se promène sur la place.',label:'E · Saluer Monsieur Carlin'},
+ {id:'tuto-crate',where:'tuto',kind:'interact',x:6.6,z:-3,r:2,title:'Caisse d’atterrissage',hint:'Une caisse oubliée sur la piste d’arrivée.',label:'E · Ouvrir la caisse'},
+ {id:'tuto-note',where:'tuto',kind:'interact',x:-7.4,z:-21,r:2,title:'Note de Nalia',hint:'Un papier traîne près des cibles.',label:'E · Lire la note'},
+ {id:'tuto-board',where:'tuto',kind:'fragment',x:6.6,z:-54,title:'Plan de WARLIKE ONE',hint:'Caché près de la trousse de soin.'}];
+export const LORE=['« Ne pas confondre guérison et certitude. » — note de Nalia, EXTINCTION 2091','« Ton ombre dépasse. » — La Promesse des Ombres','À l’aube du quarante-troisième jour, le pont de Sarne tenait encore. — La Dernière Ligne','« Iris, tu m’entends ? » — Les Heures Creuses','« Ne livre pas ce que tu n’as pas encore compris. » — Les Fantômes de Néon'];
