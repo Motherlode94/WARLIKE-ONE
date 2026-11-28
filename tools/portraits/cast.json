@@ -1,0 +1,25 @@
+{
+"library":{"label":"LIBRARY","tone":["#5a3f1c","#0d0b08","#ffb55c"],"people":[
+ {"id":"elias","name":"Elias Mavoko","skin":"d2","hair":"buzz","hair_color":"black","beard":"stubble","beard_color":"black","clothes":"uniform","col":"#2a2d33","acc":"#6a6f78","jaw":"square","mouth":"stern","thick_brow":true},
+ {"id":"malik","name":"Malik","skin":"d2","hair":"receding","hair_color":"black","beard":"full","beard_color":"black","age":"mature","clothes":"scarf","col":"#4a4a3a","acc":"#6a6450","mouth":"stern"},
+ {"id":"kain","name":"Kaïn","skin":"m3","hair":"messy","hair_color":"black","scar":true,"beard":"stubble","beard_color":"black","clothes":"cloak","col":"#4a1a2a","acc":"#c9a24a","age":"young"},
+ {"id":"eline","name":"Éline Varo","skin":"l3","hair":"wavy","hair_color":"auburn","freckles":true,"necklace":"#d9c08a","clothes":"jacket","col":"#2c3e4a","acc":"#8a9aa5","eye":"#3e5a4a"},
+ {"id":"arodan","name":"Arodan","skin":"m2","hair":"short","hair_color":"black","scar":true,"beard":"stubble","beard_color":"black","clothes":"armor","col":"#3a2a1c","acc":"#8a6a44","jaw":"square","mouth":"stern","thick_brow":true},
+ {"id":"sanaa","name":"Sanaa","skin":"d3","hair":"bun","hair_color":"black","clothes":"jacket","col":"#3a4a2a","acc":"#c9a76a","mouth":"stern","headwrap":"#c9733a"}]},
+"studio":{"label":"STUDIO","tone":["#4a1a46","#0c0710","#ee44bb"],"people":[
+ {"id":"aeryn","name":"AERYN","skin":"d1","hair":"curly_big","hair_color":"#14121b","earrings":"#e0b54a","necklace":"#e0b54a","clothes":"jacket","col":"#7636c7","acc":"#c9a6ff","mouth":"smile"},
+ {"id":"seo-yun","name":"SEO-YUN","skin":"l2","hair":"long","hair_color":"#161624","earrings":"#e8e0ff","clothes":"robe","col":"#a78be9","acc":"#e6dcff","mouth":"smile"},
+ {"id":"zahra","name":"ZAHRA","skin":"m2","hair":"long","hair_color":"#19243f","headscarf":"#3251a0","earrings":"#e0b54a","clothes":"collar_gold","col":"#3251a0","acc":"#e0b54a"},
+ {"id":"isabella","name":"ISABELLA","skin":"m2","hair":"wavy","hair_color":"#331c24","earrings":"#e0b54a","clothes":"robe","col":"#df5a8e","acc":"#ff9ab8","mouth":"smile"},
+ {"id":"noa","name":"NOA","skin":"l3","hair":"curly_long","hair_color":"#c59a55","necklace":"#d8d8e8","clothes":"jacket","col":"#169f9c","acc":"#7fe3df"},
+ {"id":"jasleen","name":"JASLEEN","skin":"m1","hair":"braid","hair_color":"#1a1524","headwrap":"#4b54bc","earrings":"#d8d8e8","clothes":"jacket","col":"#4b54bc","acc":"#a9b0ff"},
+ {"id":"hikari","name":"HIKARI","skin":"l3","hair":"bob","hair_color":"#121a2b","earrings":"#ff7fb0","clothes":"hoodie","col":"#41adc8","acc":"#ff7fb0","mouth":"smile"}]},
+"engine":{"label":"ENGINE","tone":["#123a52","#06101a","#39bfff"],"people":[
+ {"id":"batisseuse","name":"Bâtisseuse","skin":"m2","hair":"ponytail","hair_color":"dark","cap":"#f2c14e","clothes":"overalls","col":"#1f5f86","acc":"#f2c14e"}]},
+"modeliser":{"label":"MODELISER","tone":["#1f2c5e","#080b18","#658cff"],"people":[
+ {"id":"modeleur","name":"Modeleur","skin":"l2","hair":"side","hair_color":"brown","glasses":true,"clothes":"hoodie","col":"#3a4f9a","acc":"#9fb4ff"}]},
+"heart":{"label":"HEART NEXUS","tone":["#4a1442","#0f0610","#ff44da"],"people":[
+ {"id":"gardien","name":"Gardien du Nexus","skin":"m1","hair":"locs","hair_color":"black","clothes":"cloak","col":"#7a2a6a","acc":"#ff9ae8","mouth":"stern"}]},
+"business":{"label":"BUSINESS","tone":["#123f3c","#061211","#45d8ce"],"people":[
+ {"id":"negociant","name":"Négociant","skin":"l1","hair":"short","hair_color":"dark","beard":"full","beard_color":"dark","age":"mature","clothes":"shirt","col":"#1f6f6a","acc":"#45d8ce"}]}
+}
