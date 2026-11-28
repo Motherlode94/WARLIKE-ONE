@@ -9,3 +9,29 @@ export const entrance=d=>({x:d.x+(d.x===0?0:-Math.sign(d.x)*6),z:d.z+(d.x===0?6:
 export function nearby(p,r=4){return districts.map(d=>({d,dist:Math.hypot(p.x-entrance(d).x,p.z-entrance(d).z)})).filter(x=>x.dist<=r).sort((a,b)=>a.dist-b.dist)[0]?.d??null}
 export function walkable(x,z){return Math.abs(x)<=39&&Math.abs(z)<=39&&!districts.some(d=>Math.abs(x-d.x)<5.5&&Math.abs(z-d.z)<5.5)}
 export const destination=d=>'https://github.com/Motherlode94/'+d.repo;
+// Personnages jouables : tous viennent de l'univers WarLike. Chacun appartient à un district
+// de l'écosystème, qui décide de son point d'apparition, de son accessoire et de sa balise.
+export const gearOf={engine:'helmet',modeliser:'cube',library:'book',heart:'halo',studio:'headset',business:'case'};
+export const personas=[
+{id:'elias',name:'Elias Mavoko',from:'La Dernière Ligne',role:'Capitaine au siège de Sarne',district:'library',skin:'#5e3b2c',hair:'#17141a',outfit:'#2a2d33',portrait:'elias.webp'},
+{id:'malik',name:'Malik',from:'Jusqu’à Toi',role:'Père à la recherche de Lina',district:'library',skin:'#5e3b2c',hair:'#17141a',outfit:'#4a4a3a',portrait:'malik.webp'},
+{id:'kain',name:'Kaïn',from:'Le Dieu Oublié',role:'Héritier d’une histoire effacée',district:'library',skin:'#b98462',hair:'#17141a',outfit:'#4a1a2a',portrait:'kain.webp'},
+{id:'eline',name:'Éline Varo',from:'Les Veilleurs de Brume',role:'Enquêtrice',district:'library',skin:'#edc9ad',hair:'#7a3a22',outfit:'#2c3e4a',portrait:'brume-eline.svg'},
+{id:'arodan',name:'Arodan',from:'Le Sang des Libres',role:'Gladiateur captif',district:'library',skin:'#a5714f',hair:'#17141a',outfit:'#3a2a1c',portrait:'arodan-arodan.svg'},
+{id:'sanaa',name:'Sanaa',from:'EXTINCTION 2091',role:'Archiviste du Fleuve',district:'library',skin:'#704d38',hair:'#17141a',outfit:'#3a4a2a',portrait:'extinction-sanaa.svg'},
+{id:'aeryn',name:'AERYN',from:'WarLike SEVEN',role:'Leader · R&B',district:'studio',skin:'#4b281f',hair:'#14121b',outfit:'#7636c7',portrait:'seven-aeryn.jpg'},
+{id:'seo-yun',name:'SEO-YUN',from:'WarLike SEVEN',role:'Chant · Dream-pop',district:'studio',skin:'#e2bda0',hair:'#161624',outfit:'#a78be9',portrait:'seven-seo-yun.jpg'},
+{id:'zahra',name:'ZAHRA',from:'WarLike SEVEN',role:'Rap · Hip-hop',district:'studio',skin:'#ad7956',hair:'#19243f',outfit:'#3251a0',portrait:'seven-zahra.jpg'},
+{id:'isabella',name:'ISABELLA',from:'WarLike SEVEN',role:'Danse · Latin-pop',district:'studio',skin:'#bd7a51',hair:'#331c24',outfit:'#df5a8e',portrait:'seven-isabella.jpg'},
+{id:'noa',name:'NOA',from:'WarLike SEVEN',role:'Production · Electro',district:'studio',skin:'#edc7b9',hair:'#573526',outfit:'#169f9c',portrait:'seven-noa.jpg'},
+{id:'jasleen',name:'JASLEEN',from:'WarLike SEVEN',role:'Voix · Pop-rock',district:'studio',skin:'#92603f',hair:'#1a1524',outfit:'#4b54bc',portrait:'seven-jasleen.jpg'},
+{id:'hikari',name:'HIKARI',from:'WarLike SEVEN',role:'Danse · Synthwave',district:'studio',skin:'#edc3a6',hair:'#121a2b',outfit:'#41adc8',portrait:'seven-hikari.jpg'},
+{id:'batisseuse',name:'Bâtisseuse',from:'WarLike Engine',role:'Construit les mondes et les moteurs',district:'engine',skin:'#a5714f',hair:'#2a1f1c',outfit:'#1f5f86'},
+{id:'modeleur',name:'Modeleur',from:'WarLike Modeliser',role:'Sculpte objets et personnages 3D',district:'modeliser',skin:'#e2b898',hair:'#4b3022',outfit:'#3a4f9a'},
+{id:'gardien',name:'Gardien du Nexus',from:'WarLike Heart',role:'Relie toutes les applications',district:'heart',skin:'#8a5d42',hair:'#17141a',outfit:'#7a2a6a'},
+{id:'negociant',name:'Négociant',from:'WarLike Business',role:'Gère projets, contrats et boutiques',district:'business',skin:'#d1a080',hair:'#2a1f1c',outfit:'#1f6f6a'}];
+export const homeOf=p=>districts.find(d=>d.id===p.district);
+export const personaById=id=>personas.find(p=>p.id===id)??null;
+// Apparition à sept pas de l’entrée du district, tourné vers la porte.
+export function spawnFor(p){const d=homeOf(p),e=entrance(d);const x=e.x===d.x?e.x:e.x-Math.sign(d.x-e.x)*7,z=e.x===d.x?e.z+7:e.z;return {x,z,yaw:Math.atan2(x-d.x,z-d.z)}}
+export function cleanName(s){return String(s??'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16)}

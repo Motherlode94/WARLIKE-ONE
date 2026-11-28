@@ -1,1 +1,14 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WARLIKE ONE</title><link rel="stylesheet" href="./src/style.css"><script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script></head><body><main id="world" aria-label="Monde interactif"></main><header><strong>WARLIKE ONE</strong><small>Your World. Your Tools. Your Rules.</small></header><aside id="hud"><p id="near">Explore la ville</p><button id="enter" disabled>Entrer · E</button><button id="camera">FPS / TPS · V</button><button id="map">Carte · M</button><p>ZQSD / WASD / flèches · souris pour orienter</p></aside><dialog id="directory"><h2>Carte des districts</h2><div id="apps"></div><button id="close">Fermer</button></dialog><div id="touch"><button data-key="ArrowUp">↑</button><button data-key="ArrowLeft">←</button><button data-key="ArrowDown">↓</button><button data-key="ArrowRight">→</button></div><script type="module" src="./src/main.js"></script></body></html>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WARLIKE ONE</title><link rel="stylesheet" href="./src/style.css"><script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script></head><body>
+<main id="world" aria-label="Monde interactif"></main>
+<header><strong>WARLIKE ONE</strong><small>Your World. Your Tools. Your Rules.</small></header>
+<aside id="hud"><button id="who" class="who" title="Changer de personnage (P)"><img id="whoImg" alt=""><span><b id="whoName">Choisir un personnage</b><small id="whoHome"></small></span></button><p id="near">Explore la ville</p><div class="row"><button id="enter" disabled>Entrer · E</button><button id="home">Mon district · H</button><button id="camera">FPS / TPS · V</button><button id="map">Carte · M</button></div><p class="help">ZQSD / WASD / flèches · souris pour orienter · P pour changer de personnage</p></aside>
+<dialog id="directory"><h2>Carte des districts</h2><div id="apps"></div><button id="close">Fermer</button></dialog>
+<dialog id="select" aria-labelledby="selectTitle"><form method="dialog" id="selectForm">
+<h2 id="selectTitle">Choisis ton personnage</h2>
+<p class="lead">Chaque personnage vient de l’univers WarLike et appartient à un district de l’écosystème : il y apparaît, en porte l’accessoire, et sa balise te ramène chez lui.</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="roster" id="roster" role="radiogroup" aria-label="Personnages"></div>
+<div class="foot"><label>Pseudo <input id="pseudo" maxlength="16" autocomplete="nickname" placeholder="Optionnel"></label><div class="pick" id="pick"></div><button id="play" value="play" class="main" disabled>Entrer dans la ville</button></div>
+</form></dialog>
+<div id="touch"><button data-key="ArrowUp">↑</button><button data-key="ArrowLeft">←</button><button data-key="ArrowDown">↓</button><button data-key="ArrowRight">→</button></div>
+<script type="module" src="./src/main.js"></script></body></html>
