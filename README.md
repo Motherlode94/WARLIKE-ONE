@@ -17,6 +17,8 @@ WarLike Engine est l'éditeur, WARLIKE ONE le jeu, et le jeu dépend de l'Engine
 - Un objet **supprimé** disparaît.
 - Les **WarLike Originals** (habitat martien, entrepôt, radar, tours de garde, blocs de béton) sont des boîtes étiquetées `wlo:<id>` dans l'Engine ; le jeu y affiche le vrai modèle.
 
+**Tester depuis l'éditeur (le plus rapide)** : dans WarLike Engine, ouvrir la scène WARLIKE ONE, modifier, puis **◈ Jouer dans WARLIKE ONE** (à côté de « Tester »). Le jeu s'ouvre et reçoit la scène telle qu'elle est dans l'éditeur, sans fichier à exporter (`?engine=live`, échange `postMessage` limité au domaine de l'Engine). Elle reste dans ce navigateur jusqu'à « Revenir à la scène officielle ».
+
 Deux façons de publier :
 1. **Pour tout le monde** : modifier la scène dans le dépôt Engine (`js/core/warlike-one-scene.js`, puis `node scripts/build-warlike-one-scene.mjs`, ou remplacer `examples/warlike-one/warlike-one.scene.json` par l'« Exporter » de l'éditeur) et pousser l'Engine : le jeu en ligne l'affiche au prochain chargement, sans toucher à ce dépôt.
 Ouvrir la scène dans l'éditeur : https://warlike-engine.pages.dev/?open=warlike-one (ou bouton « ◈ WARLIKE ONE » du Hub de l'Engine, ou Carte (M) → « Ouvrir cette scène dans WarLike Engine » dans le jeu).

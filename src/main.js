@@ -2,7 +2,7 @@ import * as T from 'three';
 import {districts,entrance,nearby,walkable,destination,personas,personaById,homeOf,spawnFor,cleanName} from './world.js';
 import {makeFigure,textSprite,animateGear,mixers} from './figure.js';
 import {buildCity} from './city.js';
-import {loadEngineScene,layout,saveImportedScene,LOCAL_KEY} from './engine-scene.js';
+import {loadEngineScene,layout,saveImportedScene,LOCAL_KEY,receiveFromEditor} from './engine-scene.js';
 import {useSceneLayout,movingObstacles} from './world.js';
 import {createTraffic} from './traffic.js';
 import {createTutorial} from './tutorial.js';
@@ -19,6 +19,7 @@ const scene=new T.Scene();
 const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,400);
 const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.outputColorSpace=T.SRGBColorSpace;$('#world').append(renderer.domElement);
 // La scène WarLike Engine décrit le monde : décor, positions des districts, personnages, ennemis et découvertes.
+const fromEditor=await receiveFromEditor();if(fromEditor){try{saveImportedScene(JSON.stringify(fromEditor))}catch(e){console.warn(e)}}
 const engineScene=await loadEngineScene().catch(e=>{console.warn(e);return {entities:[],source:'indisponible'}});
 const lay=layout(engineScene.entities);
 if(lay.districts.length)useSceneLayout(lay);
@@ -109,7 +110,7 @@ function startTutorial(){if(!persona)return;tuto?.dispose();keys.clear();mode='t
 function finishTutorial(){$('#fade').style.opacity=1;setTimeout(()=>{store.set('warlike-one:tuto-done','1');mode='hub';tuto?.dispose();tuto=null;document.body.classList.remove('tuto');for(const id of['#tuto','#hpbar','#crosshair','#prompt','#fireBtn','#useBtn','#dashBtn','#bossbar'])show(id,false);goHome();$('#fade').style.opacity=0;hud.toast('Bienvenue dans le hub WARLIKE ONE. Chaque porte ouvre une application.')},700)}
 $('#replay').onclick=()=>{dialog.close();startTutorial()};
 // Scène WarLike Engine : importer une scène exportée depuis l'éditeur, ou revenir à la scène officielle
-$('#sceneSource').textContent=({import:'Scène importée depuis WarLike Engine',engine:'Scène en direct de WarLike Engine',copie:'WarLike Engine injoignable : copie de secours de la scène'}[engineScene.source]||'Scène indisponible')+' · '+engineScene.entities.length+' objets';
+$('#sceneSource').textContent=fromEditor?'Scène envoyée par l’éditeur WarLike Engine · '+engineScene.entities.length+' objets':({import:'Scène importée depuis WarLike Engine',engine:'Scène en direct de WarLike Engine',copie:'WarLike Engine injoignable : copie de secours de la scène'}[engineScene.source]||'Scène indisponible')+' · '+engineScene.entities.length+' objets';
 $('#sceneReset').hidden=engineScene.source!=='import';
 $('#sceneFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=saveImportedScene(await f.text());hud.toast(n+' objets importés depuis WarLike Engine. Rechargement…');setTimeout(()=>location.reload(),700)}catch(err){hud.toast('Import impossible : '+err.message)}};
 $('#sceneReset').onclick=()=>{try{localStorage.removeItem(LOCAL_KEY)}catch{}location.reload()};

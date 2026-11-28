@@ -52,6 +52,19 @@ export async function loadEngineScene(storage=globalThis.localStorage,{fetcher=f
   registerModels(out.models);await resolveModels(out.entities,importRegistry?{importRegistry}:{});
   return out;
 }
+// Lien éditeur → jeu : ouvert par « Jouer dans WARLIKE ONE » (?engine=live), le jeu prévient l'éditeur qu'il est prêt
+// et reçoit la scène telle qu'elle est dans l'éditeur, sans fichier à exporter.
+export const isEngineOrigin=o=>o===new URL(ENGINE).origin||/^https:\/\/[a-z0-9-]+\.warlike-engine\.pages\.dev$/.test(o)||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+export function receiveFromEditor({win=globalThis.window,timeout=15000}={}){
+  if(!win?.opener||!/[?&]engine=live\b/.test(win.location?.search||''))return Promise.resolve(null);
+  return new Promise(done=>{
+    // « prêt » est répété chaque seconde : l'éditeur peut encore préparer la scène quand le jeu démarre.
+    const ping=()=>{try{win.opener?.postMessage({type:'warlike-one:ready'},'*')}catch{}},repeat=setInterval(ping,1000);
+    const stop=v=>{clearTimeout(timer);clearInterval(repeat);win.removeEventListener('message',on);done(v)},timer=setTimeout(()=>stop(null),timeout);
+    function on(e){if(!isEngineOrigin(e.origin)||e.data?.type!=='warlike-one:scene')return;try{validScene(e.data.scene);stop(e.data.scene)}catch{stop(null)}}
+    win.addEventListener('message',on);ping();
+  });
+}
 export function saveImportedScene(text,storage=globalThis.localStorage){
   const list=validScene(JSON.parse(text));
   const keep=['id','name','type','assetId','model3dId','meshShape','x','y','w','h','depth3d','elevation3d','rotation','color','materialRoughness','materialMetallic','visible','collision3d','solid3d','tags','hierarchyGroup','lightType','lightEnabled','lightColor','lightIntensity','lightRange','playable3d'];

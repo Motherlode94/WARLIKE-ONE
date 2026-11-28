@@ -47,3 +47,15 @@ test('les modèles de la scène pointent vers l’Asset Store',()=>{
   const withModel=entities.map(toWorld).filter(o=>o.model);assert.ok(withModel.length>50);
   for(const o of withModel)assert.match(modelUrl(o.model),/^https:\/\/warlike-asset-stores\.pages\.dev\/assets\/free\/.+\.glb$/);
 });
+test('« Jouer dans WARLIKE ONE » : le jeu reçoit la scène de l’éditeur',async()=>{
+  const {receiveFromEditor,isEngineOrigin}=await import('../src/engine-scene.js');
+  const listeners=[],posted=[];
+  const win={location:{search:'?engine=live'},opener:{postMessage:(m,o)=>{posted.push(m);setTimeout(()=>{
+    for(const l of listeners)l({origin:'https://evil.example',data:{type:'warlike-one:scene',scene:{entities:[]}}});
+    for(const l of listeners)l({origin:'https://warlike-engine.pages.dev',data:{type:'warlike-one:scene',scene}})},0)}},
+    addEventListener:(t,f)=>listeners.push(f),removeEventListener:(t,f)=>listeners.splice(listeners.indexOf(f),1)};
+  const got=await receiveFromEditor({win,timeout:1000});
+  assert.equal(posted[0].type,'warlike-one:ready');assert.equal(got.entities.length,entities.length);
+  assert.ok(isEngineOrigin('https://warlike-engine.pages.dev'));assert.ok(!isEngineOrigin('https://warlike-engine.pages.dev.evil.com'));
+  assert.equal(await receiveFromEditor({win:{location:{search:''},opener:null}}),null);
+});
