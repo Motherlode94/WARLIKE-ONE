@@ -23,4 +23,6 @@ Ouvrir la scène dans l'éditeur : https://warlike-engine.pages.dev/?open=warlik
 
 2. **Pour tester tout de suite** : dans l'éditeur, « Exporter » ; dans le jeu, Carte (M) → « Importer une scène (.json) ». La scène importée reste dans ce navigateur ; « Revenir à la scène officielle » l'annule.
 
-Ce qui reste piloté par le jeu : le joueur, l'animation des personnages, les ennemis et le gardien, l'arme, les découvertes et leurs effets, les portes vers les sites. `tools/build-catalog.mjs` régénère `src/catalog.js` (identifiants des modèles de l'Engine → fichiers de l'Asset Store).
+Véhicules : voitures garées, bus et navette de largage sont des objets de la scène ; les voitures étiquetées `warlike-one-traffic` roulent sur la boucle de routes (`src/traffic.js`), freinent devant le joueur et klaxonnent.
+
+Ce qui reste piloté par le jeu : le joueur, la circulation, l'animation des personnages, les ennemis et le gardien, l'arme, les découvertes et leurs effets, les portes vers les sites. `tools/build-catalog.mjs` régénère `src/catalog.js` (identifiants des modèles de l'Engine → fichiers de l'Asset Store).

@@ -45,7 +45,7 @@ export function saveImportedScene(text,storage=globalThis.localStorage){
 }
 
 // Répartition : objets pilotés par le jeu (joueur, personnages, ennemis, découvertes, logique) et décor rendu tel quel.
-const GAMEPLAY_TAGS=['player','warlike-one-persona','warlike-one-enemy','warlike-one-target','warlike-one-fragment','warlike-one-secret','warlike-one-gate'];
+const GAMEPLAY_TAGS=['player','warlike-one-persona','warlike-one-enemy','warlike-one-target','warlike-one-fragment','warlike-one-secret','warlike-one-gate','warlike-one-traffic'];
 const GAMEPLAY_NAMES=/^(Joueur|Contrôle|Déclencheur|Caisse · blaster|Blaster exposé|Trousse de soin|Balise d’arrivée|Portail · vers le hub|Barrière · porte gardée|Caisse d’atterrissage|Note de Nalia|Plan de WARLIKE ONE|Scène · concert SEVEN|Caisse · BUSINESS|Hologramme WARLIKE)/;
 export const isGameplay=o=>o.player||o.tags.some(t=>GAMEPLAY_TAGS.includes(t))||GAMEPLAY_NAMES.test(o.name);
 
@@ -61,6 +61,8 @@ export function layout(entities){
     entrances:hub.filter(o=>o.tags.includes('warlike-one-entrance')),
     personas:hub.filter(o=>o.tags.includes('warlike-one-persona')),
     fragments:hub.filter(o=>o.tags.includes('warlike-one-fragment')),
+    traffic:hub.filter(o=>o.tags.includes('warlike-one-traffic')),
+    vehicles:all.filter(o=>o.tags.includes('warlike-one-vehicle')),
     find:(z,re)=>named(z==='hub'?hub:tuto,re)[0]||null,
     named:(z,re)=>named(z==='hub'?hub:tuto,re),
     platform:named(tuto,/^Plateforme · entraînement/)[0]||null};

@@ -20,7 +20,10 @@ export function useSceneLayout(lay){
 }
 export function resetSceneLayout(){sceneObstacles=null}
 const blocked=(x,z,o)=>o.round?Math.hypot((x-o.x)/o.hw,(z-o.z)/o.hd)<1:Math.abs(x-o.x)<o.hw&&Math.abs(z-o.z)<o.hd;
+// Obstacles mobiles (voitures en circulation) mis à jour à chaque image.
+export const movingObstacles=[];
 export function walkable(x,z){if(Math.abs(x)>39||Math.abs(z)>39)return false;
+  if(movingObstacles.some(o=>blocked(x,z,o)))return false;
   if(sceneObstacles)return !sceneObstacles.some(o=>blocked(x,z,o));
   return !districts.some(d=>Math.abs(x-d.x)<5.5&&Math.abs(z-d.z)<5.5)&&Math.hypot(x-plaza.x,z-plaza.z)>plaza.fountain&&!trees.some(t=>Math.hypot(x-t.x,z-t.z)<.7)&&!landmarks.some(l=>Math.hypot(x-l.x,z-l.z)<l.r)}
 // Chaque district ouvre le site en ligne de son application WarLike.

@@ -3,7 +3,8 @@ import {districts,entrance,nearby,walkable,destination,personas,personaById,home
 import {makeFigure,textSprite,animateGear,mixers} from './figure.js';
 import {buildCity} from './city.js';
 import {loadEngineScene,layout,saveImportedScene,LOCAL_KEY} from './engine-scene.js';
-import {useSceneLayout} from './world.js';
+import {useSceneLayout,movingObstacles} from './world.js';
+import {createTraffic} from './traffic.js';
 import {createTutorial} from './tutorial.js';
 import {createSecrets,found,onFound} from './discoveries.js';
 import {SECRETS} from './world.js';
@@ -24,6 +25,7 @@ if(lay.districts.length)useSceneLayout(lay);
 {const alias={'concert-studio':/^Scène · concert SEVEN/,'crate-business':/^Caisse · BUSINESS/,'fountain-lore':/^Fontaine$/};
  for(const sct of SECRETS){const o=lay.find(sct.where,alias[sct.id]||new RegExp('^'+sct.title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$'));if(o){sct.x=o.x;sct.z=o.z}}}
 const city=buildCity(scene,lay);
+const traffic=createTraffic(scene,lay.traffic,{obstacles:movingObstacles,horn:()=>sfx.horn()});
 
 // Balise du district d'origine
 const beacon=new T.Mesh(new T.CylinderGeometry(1.2,1.2,40,24,1,true),new T.MeshBasicMaterial({transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false}));beacon.visible=false;scene.add(beacon);
@@ -153,7 +155,7 @@ function frame(t){if(dialog.open||select.open||$('#journal').open){shootEdge=use
  const sprint=has('ShiftLeft','ShiftRight'),v=new T.Vector3(s,0,-f).normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw).multiplyScalar((sprint?9.5:6.5)*dt);const p=avatar.position;
  if(jumpEdge&&p.y===0&&!dialog.open&&!select.open)vy=7.2;jumpEdge=false;dashCd-=dt;if(dashEdge&&dashCd<=0){dashT=.2;dashCd=.9;dashDir.set(s,0,-f);if(!dashDir.lengthSq())dashDir.set(0,0,-1);dashDir.normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw);sfx.dash()}dashEdge=false;if(dashT>0){dashT-=dt;v.copy(dashDir).multiplyScalar(24*dt)}vy-=20*dt;p.y=Math.max(0,p.y+vy*dt);if(p.y===0)vy=Math.max(vy,0);
  if(!dialog.open&&!select.open){if(walkable(p.x+v.x,p.z))p.x+=v.x;if(walkable(p.x,p.z+v.z))p.z+=v.z}
- avatar.rotation.y=yaw;animateGear(avatar,t);city.update(t);
+ avatar.rotation.y=yaw;animateGear(avatar,t);city.update(t);traffic.update(dt,p);
  for(const n of npcs.children){if(n.userData.district==='studio')n.userData.setMotion?.(t<concertUntil?'Victory':'Idle');const u=n.userData,dist=Math.hypot(n.position.x-p.x,n.position.z-p.z);n.rotation.y=dist<6?Math.atan2(n.position.x-p.x,n.position.z-p.z):u.base+Math.sin(t/2500+u.phase)*.35;u.name.material.opacity+=((dist<7?1:0)-u.name.material.opacity)*.12;animateGear(n,t+u.phase*300)}
  drawMinimap(p);
  if(tag)tag.position.set(p.x,p.y+2.85,p.z);const moving=(f||s)&&!dialog.open&&!select.open;avatar.children[0]?.userData.setMotion?.(p.y>.05?'Idle':moving?(sprint?'Run':'Run'):'Idle');for(const m of mixers)m.update(dt);beacon.material.opacity=.12+Math.sin(t/600)*.06;
