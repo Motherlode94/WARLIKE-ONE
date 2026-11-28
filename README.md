@@ -19,6 +19,8 @@ WarLike Engine est l'éditeur, WARLIKE ONE le jeu. Le monde du jeu est lu depuis
 
 Deux façons de publier :
 1. **Pour tout le monde** : dans le dépôt Engine, `node scripts/build-warlike-one-scene.mjs`, puis copier le JSON dans `assets/scene/`. Pour une scène éditée à la main, l'« Exporter » de l'éditeur remplace aussi ce fichier.
+Ouvrir la scène dans l'éditeur : https://warlike-engine.pages.dev/?open=warlike-one (ou bouton « ◈ WARLIKE ONE » du Hub de l'Engine, ou Carte (M) → « Ouvrir cette scène dans WarLike Engine » dans le jeu).
+
 2. **Pour tester tout de suite** : dans l'éditeur, « Exporter » ; dans le jeu, Carte (M) → « Importer une scène (.json) ». La scène importée reste dans ce navigateur ; « Revenir à la scène officielle » l'annule.
 
 Ce qui reste piloté par le jeu : le joueur, l'animation des personnages, les ennemis et le gardien, l'arme, les découvertes et leurs effets, les portes vers les sites. `tools/build-catalog.mjs` régénère `src/catalog.js` (identifiants des modèles de l'Engine → fichiers de l'Asset Store).
