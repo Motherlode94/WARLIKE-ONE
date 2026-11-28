@@ -13,7 +13,8 @@ export const trees=[...[-30,-24,-18,-12,-6,6,12,18,24,30].map(x=>({x,z:33})),...
 // Grands modèles posés dans la ville (collision circulaire).
 export const landmarks=[{id:'mars-habitat',x:-33,z:-33,r:3.2},{id:'industrial-warehouse',x:33,z:-33,r:3.6}];
 export function walkable(x,z){return Math.abs(x)<=39&&Math.abs(z)<=39&&!districts.some(d=>Math.abs(x-d.x)<5.5&&Math.abs(z-d.z)<5.5)&&Math.hypot(x-plaza.x,z-plaza.z)>plaza.fountain&&!trees.some(t=>Math.hypot(x-t.x,z-t.z)<.7)&&!landmarks.some(l=>Math.hypot(x-l.x,z-l.z)<l.r)}
-export const destination=d=>'https://github.com/Motherlode94/'+d.repo;
+// Chaque district ouvre le site en ligne de son application WarLike.
+export const destination=d=>'https://'+d.repo.toLowerCase()+'.pages.dev/';
 // Personnages jouables : tous viennent de l'univers WarLike. Chacun appartient à un district
 // de l'écosystème, qui décide de son point d'apparition, de son accessoire et de sa balise.
 export const gearOf={engine:'helmet',modeliser:'cube',library:'book',heart:'halo',studio:'headset',business:'case'};

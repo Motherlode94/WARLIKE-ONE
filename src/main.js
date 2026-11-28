@@ -43,7 +43,7 @@ function applyPersona(p,name,{respawn=true}={}){persona=p;pseudo=cleanName(name)
  $('#whoImg').hidden=!p.portrait;if(p.portrait)$('#whoImg').src='./assets/portraits/'+p.portrait;$('#who').style.setProperty('--home',hex(home.color))}
 
 // Carte des districts : le district d'origine est signalé
-function renderMap(){const apps=$('#apps');apps.replaceChildren();for(const d of districts){const b=document.createElement('button');const mine=persona&&persona.district===d.id;b.textContent=d.name+(mine?' · ton district':'')+' · dépôt';if(mine)b.className='mine';b.onclick=()=>open(d);apps.append(b)}}
+function renderMap(){const apps=$('#apps');apps.replaceChildren();for(const d of districts){const b=document.createElement('button');const mine=persona&&persona.district===d.id;b.textContent=d.name+(mine?' · ton district':'')+' · ouvrir le site';if(mine)b.className='mine';b.onclick=()=>open(d);apps.append(b)}}
 $('#close').onclick=()=>dialog.close();$('#map').onclick=toggleMap;$('#camera').onclick=toggleCamera;$('#home').onclick=goHome;enter.onclick=()=>open(current);
 
 // Écran de sélection
