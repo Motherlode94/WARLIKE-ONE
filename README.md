@@ -1,8 +1,8 @@
 # WARLIKE ONE
 
-Playable web hub prototype. Run npm install and npm run dev. ZQSD/WASD/arrows move, mouse pointer lock rotates, E interacts, V toggles FPS/TPS, M opens the map directory. Mobile directional controls included.
+Playable web hub prototype. Run npm install and npm run dev. ZQSD/WASD/arrows move, Shift sprints, Space jumps, C dashes, mouse (pointer lock or right-button drag, or touch drag) looks around and up/down, E interacts, V toggles FPS/TPS, M opens the map directory. Mobile directional controls included.
 
-First map — training world: the player lands on a floating platform in front of the WARLIKE ONE skyline and learns, zone by zone (energy gates open as objectives are met), to move, pick up a blaster, aim at targets, fight two drones and a walker (dodgeable shots, cover blocks), heal with a med-kit, then walks through the WARLIKE ONE door into the hub. Completion is saved; « Revoir l’entraînement » is in the map dialog. `?qa=N` starts at step N for visual checks.
+First map — training world: the player lands on a floating platform in front of the WARLIKE ONE skyline and learns, zone by zone (energy gates open as objectives are met), to move, pick up a blaster, aim at targets, fight two drones and a walker (dodgeable shots, cover blocks, health bars), heal with a med-kit, defeat the door guardian (boss with three-shot volleys; dash makes you briefly invulnerable), then walks through the WARLIKE ONE door into the hub. Aiming follows the crosshair (camera ray with light assist, over-the-shoulder camera, red crosshair when on target); the blaster follows the character's right hand and points at the crosshair. Completion is saved; « Revoir l’entraînement » is in the map dialog. `?qa=N` starts at step N for visual checks.
 
 Discoveries: 12 secrets across both worlds (hidden fragments, supply crates, a SEVEN concert stage near STUDIO, the fountain hologram quoting the WarLike sagas, Nalia's note, and Monsieur Carlin, who can follow you). Progress is saved; press J for the journal. Synthesised sound effects (Web Audio), mutable from the map dialog.
 

@@ -13,6 +13,7 @@ export const sfx={
  secret(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.18,{type:'triangle',vol:.06,delay:i*.09}))},
  open(){tone(300,.15,{type:'triangle',slide:400,vol:.06})},
  gate(){tone(200,.5,{type:'sine',slide:600,vol:.05})},
+ dash(){tone(520,.14,{type:'sine',slide:900,vol:.05})},
  heal(){[523,784,1047].forEach((f,i)=>tone(f,.25,{type:'sine',vol:.06,delay:i*.1}))},
  // Jingle de scène pour WarLike SEVEN : petite boucle synthwave
  concert(){const bass=[110,110,147,131],lead=[440,523,659,587,523,659,784,880];bass.forEach((f,i)=>tone(f,.42,{type:'sawtooth',vol:.04,delay:i*.45}));lead.forEach((f,i)=>tone(f,.2,{type:'square',vol:.035,delay:i*.225}))},

@@ -36,8 +36,8 @@ function placeNpcs(player){npcs.children.forEach(c=>c.userData.dispose?.());npcs
 
 // État
 const keys=new Set(),dialog=$('#directory'),select=$('#select'),enter=$('#enter'),near=$('#near');
-let yaw=0,fps=false,current=null,persona=personaById(store.get('warlike-one:persona')),pseudo=cleanName(store.get('warlike-one:pseudo'));
-const movement=['KeyW','KeyZ','KeyA','KeyQ','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+let yaw=0,pitch=.12,vy=0,jumpEdge=false,dashEdge=false,dashT=0,dashCd=0,dashDir=new T.Vector3(),dragging=false,fps=false,current=null,persona=personaById(store.get('warlike-one:persona')),pseudo=cleanName(store.get('warlike-one:pseudo'));
+const movement=['KeyW','KeyZ','KeyA','KeyQ','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
 function open(d){if(d)window.open(destination(d),'_blank','noopener,noreferrer')}
 function toggleMap(){keys.clear();if(dialog.open)dialog.close();else{document.exitPointerLock?.();renderMap();dialog.showModal()}}
 function toggleCamera(){fps=!fps;avatar.visible=!fps;if(tag)tag.visible=!fps}
@@ -66,10 +66,17 @@ select.addEventListener('cancel',e=>{if(!persona)e.preventDefault()});
 $('#who').onclick=openSelect;
 
 // Contrôles
-addEventListener('keydown',e=>{if(dialog.open||select.open)return;if(movement.includes(e.code)){e.preventDefault();keys.add(e.code)}if(e.repeat)return;if(e.code==='KeyE')useEdge=true;if(e.code==='KeyJ')openJournal();if(e.code==='KeyF'&&mode==='tuto')shootEdge=true;if(mode==='tuto'&&['KeyM','KeyH'].includes(e.code))return;if(e.code==='KeyV')toggleCamera();if(e.code==='KeyM')toggleMap();if(e.code==='KeyH')goHome();if(e.code==='KeyP')openSelect()});
+addEventListener('keydown',e=>{if(dialog.open||select.open)return;if(movement.includes(e.code)){e.preventDefault();keys.add(e.code)}if(e.repeat)return;if(e.code==='Space'){e.preventDefault();jumpEdge=true}if(e.code==='KeyC')dashEdge=true;if(e.code==='KeyE')useEdge=true;if(e.code==='KeyJ')openJournal();if(e.code==='KeyF'&&mode==='tuto')shootEdge=true;if(mode==='tuto'&&['KeyM','KeyH'].includes(e.code))return;if(e.code==='KeyV')toggleCamera();if(e.code==='KeyM')toggleMap();if(e.code==='KeyH')goHome();if(e.code==='KeyP')openSelect()});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
 renderer.domElement.onclick=()=>renderer.domElement.requestPointerLock?.();
-addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement)yaw-=e.movementX*.003});
+// Regard : souris verrouillée, ou glisser avec le bouton droit / gauche maintenu, ou glisser au doigt
+const look=(dx,dy,k=.003)=>{yaw-=dx*k;pitch=Math.max(-.75,Math.min(.65,pitch-dy*k))};
+addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement||dragging)look(e.movementX,e.movementY)});
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+renderer.domElement.addEventListener('mousedown',e=>{if(e.button===2)dragging=true});addEventListener('mouseup',e=>{if(e.button===2)dragging=false});
+let touchLook=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touchLook={id:e.pointerId,x:e.clientX,y:e.clientY}}});
+renderer.domElement.addEventListener('pointermove',e=>{if(touchLook&&e.pointerId===touchLook.id){look(e.clientX-touchLook.x,e.clientY-touchLook.y,.006);touchLook.x=e.clientX;touchLook.y=e.clientY}});
+addEventListener('pointerup',e=>{if(touchLook?.id===e.pointerId)touchLook=null});
 for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key)}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 
@@ -83,10 +90,13 @@ const hud={
  healed(){const f=$('#flash');f.className='heal';f.style.opacity=1;setTimeout(()=>f.style.opacity=0,250)},
  toast(m){const el=$('#toast');el.textContent=m;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,4200)},
  prompt(m){$('#prompt').hidden=!m;$('#prompt').textContent=m},
+ aim(on){$('#crosshair').classList.toggle('lock',on)},
+ hitmark(kill){const c=$('#crosshair');c.classList.remove('hit','kill');void c.offsetWidth;c.classList.add(kill?'kill':'hit')},
+ boss(r,name){$('#bossbar').hidden=r===null||r===undefined;if(r!=null){$('#bossfill').style.width=(r*100)+'%';$('#bossname').textContent=name}},
  weapon(on){$('#weaponTag').textContent=on?'Blaster équipé · clic gauche ou F pour tirer':'Mains nues';show('#crosshair',on);show('#fireBtn',on)}};
-function startTutorial(){if(!persona)return;tuto?.dispose();keys.clear();mode='tuto';yaw=0;document.body.classList.add('tuto');show('#tuto',true);show('#hpbar',true);show('#useBtn',true);
+function startTutorial(){if(!persona)return;tuto?.dispose();keys.clear();mode='tuto';yaw=0;document.body.classList.add('tuto');show('#tuto',true);show('#hpbar',true);show('#useBtn',true);show('#dashBtn',true);
  tuto=createTutorial({persona,name:pseudo,hud,onDone:finishTutorial,qa:Number(((location.search+location.hash).match(/qa=(\d)/)||[])[1]||0)})}
-function finishTutorial(){$('#fade').style.opacity=1;setTimeout(()=>{store.set('warlike-one:tuto-done','1');mode='hub';tuto?.dispose();tuto=null;document.body.classList.remove('tuto');for(const id of['#tuto','#hpbar','#crosshair','#prompt','#fireBtn','#useBtn'])show(id,false);goHome();$('#fade').style.opacity=0;hud.toast('Bienvenue dans le hub WARLIKE ONE. Chaque porte ouvre une application.')},700)}
+function finishTutorial(){$('#fade').style.opacity=1;setTimeout(()=>{store.set('warlike-one:tuto-done','1');mode='hub';tuto?.dispose();tuto=null;document.body.classList.remove('tuto');for(const id of['#tuto','#hpbar','#crosshair','#prompt','#fireBtn','#useBtn','#dashBtn','#bossbar'])show(id,false);goHome();$('#fade').style.opacity=0;hud.toast('Bienvenue dans le hub WARLIKE ONE. Chaque porte ouvre une application.')},700)}
 $('#replay').onclick=()=>{dialog.close();startTutorial()};
 // Journal des découvertes
 function renderFound(){$('#foundCount').textContent=found.size+'/'+SECRETS.length}
@@ -97,7 +107,7 @@ onFound(()=>{renderFound();if(found.size===SECRETS.length)setTimeout(()=>hud.toa
 let concertUntil=0;
 const hubSecrets=createSecrets(scene,'hub',{hud,extra:{onConcert:()=>{concertUntil=performance.now()+4200}}});
 renderer.domElement.addEventListener('mousedown',e=>{if(e.button===0&&mode==='tuto'&&document.pointerLockElement===renderer.domElement)shootEdge=true});
-$('#fireBtn').onpointerdown=e=>{e.preventDefault();shootEdge=true};$('#useBtn').onpointerdown=e=>{e.preventDefault();useEdge=true};
+$('#fireBtn').onpointerdown=e=>{e.preventDefault();shootEdge=true};$('#useBtn').onpointerdown=e=>{e.preventDefault();useEdge=true};$('#dashBtn').onpointerdown=e=>{e.preventDefault();dashEdge=true};$('#jumpBtn').onpointerdown=e=>{e.preventDefault();jumpEdge=true};
 
 // Démarrage : personnage mémorisé, sinon écran de sélection
 avatar.position.set(0,0,12);
@@ -113,19 +123,28 @@ function drawMinimap(p){const S=mini.width,k=S/84,X=x=>(x+42)*k,Z=z=>(z+42)*k;mc
  for(const d of districts){const mine=persona&&d.id===persona.district;mctx.fillStyle=hex(d.color);mctx.globalAlpha=mine?1:.7;mctx.fillRect(X(d.x-5),Z(d.z-5),10*k,10*k);mctx.globalAlpha=1;if(mine){mctx.strokeStyle='#fff';mctx.lineWidth=2;mctx.strokeRect(X(d.x-5)-2,Z(d.z-5)-2,10*k+4,10*k+4)}}
  mctx.save();mctx.translate(X(p.x),Z(p.z));mctx.rotate(-yaw);mctx.fillStyle='#fff';mctx.beginPath();mctx.moveTo(0,-7);mctx.lineTo(5,5);mctx.lineTo(0,2);mctx.lineTo(-5,5);mctx.closePath();mctx.fill();mctx.restore()}
 
+// Caméra : orbite autour du personnage (TPS) ou vue à hauteur d'yeux (FPS), avec lissage
+const camGoal=new T.Vector3(),camLook=new T.Vector3();
+function placeCamera(target,dt,snap=false){const cp=Math.cos(pitch),dir=new T.Vector3(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp),head=target.clone().add(new T.Vector3(0,1.6,0));
+ if(fps){camGoal.copy(target).add(new T.Vector3(0,1.75,0));camera.position.copy(camGoal);camera.lookAt(camGoal.clone().add(dir));return}
+ const right=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw)).multiplyScalar(shoulder);camGoal.copy(head).addScaledVector(dir,-6.4).add(new T.Vector3(0,.7,0)).add(right);camGoal.y=Math.max(.4,camGoal.y);
+ camera.position.lerp(camGoal,snap?1:1-Math.exp(-14*dt));camLook.copy(head).addScaledVector(dir,6).add(right);camera.lookAt(camLook)}
+let shoulder=0;const aimRay=new T.Raycaster();
+
 let last=performance.now();
 function frame(t){if(dialog.open||select.open||$('#journal').open){shootEdge=useEdge=false}const dt=Math.min((t-last)/1000,.05);last=t;const has=(...a)=>a.some(x=>keys.has(x));
  const f=Number(has('KeyW','KeyZ','ArrowUp'))-Number(has('KeyS','ArrowDown')),s=Number(has('KeyD','ArrowRight'))-Number(has('KeyA','KeyQ','ArrowLeft'));
- if(mode==='tuto'&&tuto){const busy=dialog.open||select.open;tuto.update(dt,t,{f:busy?0:f,s:busy?0:s,yaw,shoot:shootEdge&&!busy,use:useEdge&&!busy});shootEdge=useEdge=false;for(const m of mixers)m.update(dt);
-  const tp=tuto.player.position,off=new T.Vector3(0,fps?1.9:4.2,fps?0:7.5).applyAxisAngle(new T.Vector3(0,1,0),yaw);camera.position.copy(tp).add(off);camera.lookAt(tp.clone().add(new T.Vector3(0,fps?1.9:1.4,-6).applyAxisAngle(new T.Vector3(0,1,0),yaw)));
+ if(mode==='tuto'&&tuto){const busy=dialog.open||select.open;shoulder+=((tuto&&mode==='tuto'?.95:0)-shoulder)*Math.min(1,dt*6);aimRay.setFromCamera(new T.Vector2(0,0),camera);tuto.update(dt,t,{ray:aimRay.ray,f:busy?0:f,s:busy?0:s,yaw,pitch,sprint:has('ShiftLeft','ShiftRight'),jump:jumpEdge&&!busy,dash:dashEdge&&!busy,shoot:shootEdge&&!busy,use:useEdge&&!busy});shootEdge=useEdge=jumpEdge=dashEdge=false;for(const m of mixers)m.update(dt);
+  placeCamera(tuto.player.position,dt);
   tuto.player.visible=!fps;renderer.render(tuto.scene,camera);requestAnimationFrame(frame);return}
- const v=new T.Vector3(s,0,-f).normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw).multiplyScalar(7*dt);const p=avatar.position;
+ const sprint=has('ShiftLeft','ShiftRight'),v=new T.Vector3(s,0,-f).normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw).multiplyScalar((sprint?9.5:6.5)*dt);const p=avatar.position;
+ if(jumpEdge&&p.y===0&&!dialog.open&&!select.open)vy=7.2;jumpEdge=false;dashCd-=dt;if(dashEdge&&dashCd<=0){dashT=.2;dashCd=.9;dashDir.set(s,0,-f);if(!dashDir.lengthSq())dashDir.set(0,0,-1);dashDir.normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw);sfx.dash()}dashEdge=false;if(dashT>0){dashT-=dt;v.copy(dashDir).multiplyScalar(24*dt)}vy-=20*dt;p.y=Math.max(0,p.y+vy*dt);if(p.y===0)vy=Math.max(vy,0);
  if(!dialog.open&&!select.open){if(walkable(p.x+v.x,p.z))p.x+=v.x;if(walkable(p.x,p.z+v.z))p.z+=v.z}
  avatar.rotation.y=yaw;animateGear(avatar,t);city.update(t);
  for(const n of npcs.children){if(n.userData.district==='studio')n.userData.setMotion?.(t<concertUntil?'Victory':'Idle');const u=n.userData,dist=Math.hypot(n.position.x-p.x,n.position.z-p.z);n.rotation.y=dist<6?Math.atan2(n.position.x-p.x,n.position.z-p.z):u.base+Math.sin(t/2500+u.phase)*.35;u.name.material.opacity+=((dist<7?1:0)-u.name.material.opacity)*.12;animateGear(n,t+u.phase*300)}
  drawMinimap(p);
- if(tag)tag.position.set(p.x,2.85,p.z);const moving=(f||s)&&!dialog.open&&!select.open;avatar.children[0]?.userData.setMotion?.(moving?'Run':'Idle');for(const m of mixers)m.update(dt);beacon.material.opacity=.12+Math.sin(t/600)*.06;
- const offset=new T.Vector3(0,fps?1.9:4.5,fps?0:8).applyAxisAngle(new T.Vector3(0,1,0),yaw);camera.position.copy(p).add(offset);camera.lookAt(p.clone().add(new T.Vector3(0,fps?1.9:1.2,-5).applyAxisAngle(new T.Vector3(0,1,0),yaw)));
+ if(tag)tag.position.set(p.x,p.y+2.85,p.z);const moving=(f||s)&&!dialog.open&&!select.open;avatar.children[0]?.userData.setMotion?.(p.y>.05?'Idle':moving?(sprint?'Run':'Run'):'Idle');for(const m of mixers)m.update(dt);beacon.material.opacity=.12+Math.sin(t/600)*.06;
+ placeCamera(p,dt);
  const sec=hubSecrets.update(dt,t,p,useEdge);hud.prompt(sec.prompt);if(useEdge&&!sec.used&&nearby(p))open(nearby(p));useEdge=false;
  current=nearby(p);near.textContent=current?(persona&&current.id===persona.district?'Chez toi : ':'Entrée : ')+current.name:'Explore la ville';enter.disabled=!current;
  renderer.render(scene,camera);requestAnimationFrame(frame)}

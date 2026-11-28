@@ -34,7 +34,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 #stepHint{margin:8px 0 0;font-size:14px}
 #hpbar{position:fixed;left:16px;bottom:16px;display:grid;grid-template-columns:auto 180px auto;gap:4px 10px;align-items:center;padding:10px 14px;background:#11182de8;border:1px solid #8276b766;border-radius:12px}
 #hpbar div{height:10px;border-radius:6px;background:#2a2d48;overflow:hidden}#hpfill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff4d6d,#5dffb0);transition:width .2s}#hpbar small{grid-column:1/-1;color:#bcbad7}
-#crosshair{position:fixed;left:50%;top:46%;width:22px;height:22px;margin:-11px;border:2px solid #ffffffcc;border-radius:50%;pointer-events:none}#crosshair::after{content:"";position:absolute;left:8px;top:8px;width:2px;height:2px;background:#fff}
+#crosshair{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px;border:2px solid #ffffffcc;border-radius:50%;pointer-events:none}#crosshair::after{content:"";position:absolute;left:8px;top:8px;width:2px;height:2px;background:#fff}
 #prompt{position:fixed;left:50%;top:60%;transform:translateX(-50%);margin:0;padding:8px 14px;background:#11182de8;border:1px solid #c9b8ff;border-radius:999px;font-weight:700}
 #toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);margin:0;padding:10px 16px;max-width:min(560px,90vw);text-align:center;background:#1b2140ee;border-radius:10px;font-weight:600}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;box-shadow:inset 0 0 160px #ff2244}#flash.heal{box-shadow:inset 0 0 160px #3dff8a}
@@ -48,3 +48,9 @@ body.tuto #hud .row,body.tuto #minimap,body.tuto #hud .help,body.tuto #near{disp
 body.tuto .found{top:16px}
 @media(max-width:600px){.found{top:136px}}
 [hidden]{display:none!important}
+
+#crosshair.hit{border-color:#ffd27a;animation:hm .18s}#crosshair.kill{border-color:#ff4d6d;animation:hm .3s}@keyframes hm{0%{transform:scale(1.6)}100%{transform:scale(1)}}
+#bossbar{position:fixed;top:170px;left:50%;transform:translateX(-50%);width:min(460px,80vw);text-align:center}#bossbar b{display:block;color:#ffb0c4;margin-bottom:4px;text-shadow:0 1px 4px #000}
+#bossbar div{height:12px;border-radius:7px;background:#2a1430;border:1px solid #ff4d6d88;overflow:hidden}#bossfill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff4d6d,#ff8a3d);transition:width .2s}
+#touch #jumpBtn{display:none}@media(pointer:coarse){#touch #jumpBtn,#touch #dashBtn:not([hidden]){display:block}}
+#crosshair.lock{border-color:#ff4d6d;box-shadow:0 0 10px #ff4d6d}

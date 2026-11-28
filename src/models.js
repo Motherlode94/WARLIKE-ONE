@@ -3,7 +3,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 
 // Modèles venant de WarLike Asset Stores (voir assets/models/licenses).
-const loader=new GLTFLoader(),cache=new Map();
+export const manager=new T.LoadingManager();
+const loader=new GLTFLoader(manager),cache=new Map();
 export function loadModel(path){if(!cache.has(path))cache.set(path,loader.loadAsync('./assets/models/'+path).catch(err=>{console.warn('Modèle indisponible :',path,err);return null}));return cache.get(path)}
 
 // Pose un modèle statique : copie, mise à l'échelle optionnelle et ombres douces.
@@ -24,5 +25,7 @@ export async function characterModel(p,accent){const g=await loadModel('characte
  const root=cloneSkinned(g.scene);recolor(root,p,accent);
  const b=new T.Box3().setFromObject(root),h=b.max.y-b.min.y||1;root.scale.setScalar(2.05/h);root.rotation.y=Math.PI;
  const mixer=new T.AnimationMixer(root),actions={};for(const clip of g.animations)actions[clip.name]=mixer.clipAction(clip);
- let current=null;const play=name=>{const a=actions[name]||actions.Idle;if(!a||a===current)return;a.reset().fadeIn(.2).play();current?.fadeOut(.2);current=a};play('Idle');
+ // 'Aim' fige le bras tendu de l'animation de tir pour tenir l'arme en joue.
+ let current=null,currentName='';const play=name=>{if(name===currentName)return;const aim=name==='Aim',a=actions[aim?'Shoot_OneHanded':name]||actions.Idle;if(!a)return;currentName=name;
+  if(a===current){a.timeScale=aim?0:1;if(aim)a.time=.22;return}a.reset();a.timeScale=aim?0:1;if(aim)a.time=.22;a.fadeIn(.15).play();current?.fadeOut(.15);current=a};play('Idle');
  return {root,mixer,play}}

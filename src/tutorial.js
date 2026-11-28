@@ -11,8 +11,9 @@ export const STEPS=[
  {id:'move',title:'Se déplacer',hint:'Avance jusqu’à la balise avec ZQSD, WASD ou les flèches. Clique dans la vue pour tourner avec la souris.'},
  {id:'weapon',title:'Récupérer une arme',hint:'Approche-toi de la caisse et appuie sur E pour prendre le blaster.'},
  {id:'aim',title:'Viser et tirer',hint:'Vise les trois cibles et tire : clic gauche ou F.'},
- {id:'fight',title:'Se défendre',hint:'Des drones arrivent. Élimine-les et esquive leurs tirs en bougeant.'},
+ {id:'fight',title:'Se défendre',hint:'Des drones arrivent. Élimine-les, esquive leurs tirs en bougeant ou avec un dash (C), saute (Espace) par-dessus les obstacles.'},
  {id:'heal',title:'Se soigner',hint:'Ramasse la trousse verte pour récupérer ta santé.'},
+ {id:'boss',title:'Vaincre le gardien',hint:'Un gardien bloque la porte. Esquive ses salves avec un dash (C) et abats-le.'},
  {id:'portal',title:'Entrer dans le hub',hint:'Passe la porte WARLIKE ONE pour rejoindre la ville.'}];
 export const GATES=[-12,-27,-47,-57];
 export const BOUNDS={minX:-8.4,maxX:8.4,minZ:-67,maxZ:4.5};
@@ -21,6 +22,11 @@ export const BOUNDS={minX:-8.4,maxX:8.4,minZ:-67,maxZ:4.5};
 export function tutoWalkable(x,z,open=0,blocks=[]){if(x<BOUNDS.minX||x>BOUNDS.maxX||z<BOUNDS.minZ||z>BOUNDS.maxZ)return false;
  for(let i=open;i<GATES.length;i++)if(z<GATES[i]+.6)return false;return !blocks.some(b=>Math.abs(x-b.x)<b.w/2+.4&&Math.abs(z-b.z)<b.d/2+.4)}
 
+// Visée par le viseur : rayon de la caméra contre la sphère de chaque cible, avec une petite aide
+// angulaire. Renvoie la cible la plus proche le long du rayon.
+export function rayTarget(origin,dir,targets,{assist=.045,range=45}={}){let best=null,bt=Infinity;
+ for(const t of targets){const ox=t.x-origin.x,oy=t.y-origin.y,oz=t.z-origin.z,along=ox*dir.x+oy*dir.y+oz*dir.z;if(along<.5||along>range)continue;
+  const px=ox-dir.x*along,py=oy-dir.y*along,pz=oz-dir.z*along,miss=Math.hypot(px,py,pz);if(miss<=(t.r||.8)+along*assist&&along<bt){bt=along;best=t}}return best}
 // Choix de la cible : la plus proche dans un cône de visée devant le joueur.
 export function pickTarget(from,yaw,targets,{cone=.24,range=32}={}){const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let best=null,bd=Infinity;
  for(const t of targets){const dx=t.x-from.x,dz=t.z-from.z,d=Math.hypot(dx,dz);if(d>range||d<.2)continue;const ang=Math.acos(Math.max(-1,Math.min(1,(dx*fx+dz*fz)/d)));if(ang<cone&&d<bd){bd=d;best=t}}return best}
@@ -53,11 +59,14 @@ export function createTutorial({persona,name,hud,onDone,qa=0}){
  // Joueur
  const player=makeFigure(persona);player.position.set(0,26,2);scene.add(player);
  const tag=textSprite(name||persona.name,{w:512,h:128,font:'bold 54px sans-serif',bg:null,fg:'#ffffff'});tag.scale.set(2.6,.65,1);scene.add(tag);
- let hp=100,landed=false,step=0,shootCd=0,shootAnim=0,hurtAnim=0,pickAnim=0,hasWeapon=false,dead=0;
+ let hp=100,vy=0,dashT=0,dashCd=0,dashDir=new T.Vector3(),landed=false,step=0,shootCd=0,shootAnim=0,hurtAnim=0,pickAnim=0,hasWeapon=false,dead=0;
  const weapon=new T.Group();weapon.visible=false;
- loadModel('tuto/blaster-b.glb').then(gl=>{if(!gl)return;const w=gl.scene.clone(true);const b=new T.Box3().setFromObject(w),sz=b.getSize(new T.Vector3());w.scale.setScalar(.62/Math.max(sz.x,sz.y,sz.z));weapon.add(w)});
- const attachWeapon=root=>{let hand=null;root.traverse(o=>{if(o.name==='Fist.R')hand=o});if(hand){hand.add(weapon);weapon.position.set(0,.0,.0);weapon.rotation.set(-Math.PI/2,0,0);weapon.scale.setScalar(1/root.scale.x)}else{player.add(weapon);weapon.position.set(.32,1.25,-.45)}};
- if(player.userData.root)attachWeapon(player.userData.root);else player.userData.onModel=attachWeapon;
+ loadModel('tuto/blaster-b.glb').then(gl=>{if(!gl)return;const w=gl.scene.clone(true);const b=new T.Box3().setFromObject(w),sz=b.getSize(new T.Vector3());w.scale.setScalar(.8/Math.max(sz.x,sz.y,sz.z));weapon.add(w)});
+ scene.add(weapon);let hand=null;const findHand=root=>root.traverse(o=>{if(o.name==='Fist.R')hand=o});if(player.userData.root)findHand(player.userData.root);else player.userData.onModel=findHand;
+ // L'arme suit la main droite du personnage et pointe toujours vers le viseur.
+ const aimQ=new T.Quaternion(),aimE=new T.Euler(0,0,0,'YXZ'),handPos=new T.Vector3();
+ function holdWeapon(yaw,pitch){aimE.set(pitch,yaw,0);aimQ.setFromEuler(aimE);weapon.quaternion.copy(aimQ);
+  if(hand){hand.getWorldPosition(handPos);weapon.position.copy(handPos)}else weapon.position.copy(player.position).add(new T.Vector3(.4,1.1,-.3).applyAxisAngle(new T.Vector3(0,1,0),yaw))}
 
  // Zone 1 : balise
  const beacon=new T.Mesh(new T.CylinderGeometry(1.4,1.4,.12,40),new T.MeshBasicMaterial({color:0x45d8ce,transparent:true,opacity:.7}));beacon.position.set(0,.08,-8);scene.add(beacon);
@@ -66,18 +75,21 @@ export function createTutorial({persona,name,hud,onDone,qa=0}){
  const crate={x:0,z:-16};place(scene,'tuto/lootbox.glb',{x:crate.x,z:crate.z,fit:1.4});const gunShow=new T.Group();gunShow.position.set(0,1.7,-16);scene.add(gunShow);
  loadModel('tuto/blaster-b.glb').then(gl=>{if(gl){const w=gl.scene.clone(true);const b=new T.Box3().setFromObject(w),sz=b.getSize(new T.Vector3());w.scale.setScalar(.9/Math.max(sz.x,sz.y,sz.z));gunShow.add(w)}});
  anim.push(t=>{gunShow.rotation.y=t/700;gunShow.position.y=1.7+Math.sin(t/400)*.1});
- const targets=[[-5,-24.5],[0,-25.2],[5,-24.5]].map(([x,z])=>{const o={x,z,y:1.6,hp:1,alive:true,kind:'target',obj:new T.Group()};o.obj.position.set(x,0,z);scene.add(o.obj);
+ const targets=[[-5,-24.5],[0,-25.2],[5,-24.5]].map(([x,z])=>{const o={x,z,y:1.4,r:.9,hp:1,alive:true,kind:'target',obj:new T.Group()};o.obj.position.set(x,0,z);scene.add(o.obj);
   loadModel('tuto/target-large.glb').then(gl=>{if(gl){const w=gl.scene.clone(true);const b=new T.Box3().setFromObject(w);w.scale.setScalar(2.2/(b.max.y-b.min.y||1));o.obj.add(w)}});return o});
  // Zone 3 : arène, abris WarLike Originals, ennemis du kit cyberpunk
  place(scene,'warlike/tactical-checkpoint.glb',{x:-6.5,z:-29.5,ry:Math.PI/2,height:2.4});
  for(const b of ARENA_BLOCKS)place(scene,'warlike/concrete-road-block.glb',{x:b.x,z:b.z,fit:2.6});
  place(scene,'tuto/sign-corner-hazard.glb',{x:7.6,z:-28,ry:-Math.PI/2,height:2});
- const enemies=[],orbs=[];let fightStarted=false;
- async function spawnEnemy(kind,x,z){const gl=await loadModel('tuto/'+(kind==='drone'?'enemy-flying-gun':'enemy-2legs')+'.glb');const root=gl?cloneSkinned(gl.scene):new T.Mesh(new T.SphereGeometry(.6),mat(0xff3355,0xff3355));
-  if(gl){const b=new T.Box3().setFromObject(root);root.scale.setScalar((kind==='drone'?1.4:2)/(b.max.y-b.min.y||1));root.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.frustumCulled=false}})}
+ const enemies=[],orbs=[];let fightStarted=false,bossSpawned=false,boss=null;
+ async function spawnEnemy(kind,x,z){const gl=await loadModel('tuto/'+({drone:'enemy-flying-gun',walker:'enemy-2legs',boss:'enemy-large-gun'})[kind]+'.glb');const root=gl?cloneSkinned(gl.scene):new T.Mesh(new T.SphereGeometry(.6),mat(0xff3355,0xff3355));
+  if(gl){const b=new T.Box3().setFromObject(root);root.scale.setScalar(({drone:1.4,walker:2,boss:3.4})[kind]/(b.max.y-b.min.y||1));root.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.frustumCulled=false}})}
   const holder=new T.Group();holder.add(root);holder.position.set(x,kind==='drone'?1.2:0,z);scene.add(holder);
   const mixer=gl?new T.AnimationMixer(root):null,acts={};if(gl)for(const cl of gl.animations)acts[cl.name]=mixer.clipAction(cl);let cur=null;const play=n=>{const a=acts[n];if(!a||a===cur)return;a.reset().fadeIn(.15).play();cur?.fadeOut(.15);cur=a};play(kind==='drone'?'Idle':'Walk');
-  const e={kind,holder,root,mixer,play,x,z,y:kind==='drone'?1.8:1.2,hp:kind==='drone'?3:4,alive:true,cd:1.5+Math.random(),flash:0,dying:0};enemies.push(e);return e}
+  const hp0=({drone:3,walker:4,boss:14})[kind],e={kind,holder,root,mixer,play,x,z,y:({drone:1.8,walker:1.2,boss:2})[kind],hp:hp0,max:hp0,r:({drone:.8,walker:.9,boss:1.7})[kind],alive:true,cd:1.5+Math.random(),flash:0,dying:0};
+  const bg=new T.Sprite(new T.SpriteMaterial({color:0x1a1430,depthTest:false})),fg=new T.Sprite(new T.SpriteMaterial({color:0xff4d6d,depthTest:false}));const top=({drone:1.6,walker:2.6,boss:4})[kind];
+  for(const sp of[bg,fg]){sp.center.set(0,.5);sp.position.set(-.6,top,0);sp.scale.set(1.2,.12,1);holder.add(sp)}bg.renderOrder=9;fg.renderOrder=10;bg.scale.set(1.24,.17,1);bg.position.x=-.62;e.bar={bg,fg};
+  enemies.push(e);return e}
  // Zone 4 : trousse de soin
  const kit=new T.Group();kit.position.set(0,1,-52);scene.add(kit);let kitTaken=false;
  loadModel('tuto/pickup-health.glb').then(gl=>{if(gl){const w=gl.scene.clone(true);const b=new T.Box3().setFromObject(w),sz=b.getSize(new T.Vector3());w.scale.setScalar(1.1/Math.max(sz.x,sz.y,sz.z));kit.add(w)}});
@@ -88,56 +100,68 @@ export function createTutorial({persona,name,hud,onDone,qa=0}){
  const portal=new T.Mesh(new T.PlaneGeometry(3.6,4.4),new T.MeshBasicMaterial({color:0xc9b8ff,transparent:true,opacity:.55,side:T.DoubleSide}));portal.position.set(0,2.3,portalZ+.2);scene.add(portal);
  const pl=textSprite('WARLIKE ONE · HUB',{w:1024,h:160,font:'bold 90px sans-serif',bg:null,fg:'#ffffff'});pl.scale.set(6,.95,1);pl.position.set(0,6.4,portalZ);scene.add(pl);
  const plight=new T.PointLight(0xc9b8ff,25,14,1.5);plight.position.set(0,3,portalZ+2);scene.add(plight);
- anim.push(t=>{portal.material.opacity=.45+Math.sin(t/250)*.15});
+ const barrier=new T.Mesh(new T.PlaneGeometry(17,4.5),new T.MeshBasicMaterial({color:0xff3d7a,transparent:true,opacity:.3,side:T.DoubleSide,depthWrite:false}));barrier.position.set(0,2.2,-63.4);scene.add(barrier);
+ anim.push(t=>{portal.material.opacity=.45+Math.sin(t/250)*.15;barrier.material.opacity=.22+Math.sin(t/200)*.08});
 
  // Tirs : traçante, éclair, impacts
  const tracerMat=new T.LineBasicMaterial({color:0xffe08a,transparent:true});const tracers=[];
- function fire(yaw){if(!hasWeapon||shootCd>0)return;shootCd=.28;shootAnim=.35;sfx.shoot();
-  const from=new T.Vector3(player.position.x-Math.cos(yaw)*.3,1.35,player.position.z+Math.sin(yaw)*.3),live=[...targets.filter(t=>t.alive),...enemies.filter(e=>e.alive)];
-  const hit=pickTarget(from,yaw,live);const to=hit?new T.Vector3(hit.x,hit.y,hit.z):from.clone().add(new T.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(30));
+ const live=()=>[...targets.filter(t=>t.alive),...enemies.filter(e=>e.alive)];
+ function fire(ray,yaw){if(!hasWeapon||shootCd>0)return;shootCd=.22;shootAnim=.35;sfx.shoot();
+  const from=new T.Vector3(0,.06,-.36).applyQuaternion(weapon.quaternion).add(weapon.position);
+  const hit=ray?rayTarget(ray.origin,ray.direction,live()):pickTarget(from,yaw,live());
+  const to=hit?new T.Vector3(hit.x,hit.y,hit.z):ray?ray.origin.clone().addScaledVector(ray.direction,40):from.clone().add(new T.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(30));
   const geo=new T.BufferGeometry().setFromPoints([from,to]);const line=new T.Line(geo,tracerMat.clone());scene.add(line);tracers.push({line,life:.09});
-  const spark=new T.Mesh(new T.SphereGeometry(.18,8,6),new T.MeshBasicMaterial({color:0xffd27a}));spark.position.copy(to);scene.add(spark);tracers.push({line:spark,life:.12});
-  if(hit){hit.hp--;sfx.hit();if(hit.kind==='target'){if(hit.hp<=0){hit.alive=false;hit.fall=0}}else{hit.flash=.12;if(hit.hp<=0){hit.alive=false;hit.dying=1.4;hit.play(hit.kind==='drone'?'Dead':'Death')}}}}
+  const spark=new T.Mesh(new T.SphereGeometry(hit?.22:.12,8,6),new T.MeshBasicMaterial({color:hit?0xffd27a:0x8fb7ff}));spark.position.copy(to);scene.add(spark);tracers.push({line:spark,life:.12});
+  const muzzle=new T.Mesh(new T.SphereGeometry(.14,8,6),new T.MeshBasicMaterial({color:0xfff2b0}));muzzle.position.copy(from);scene.add(muzzle);tracers.push({line:muzzle,life:.05});
+  if(hit){hit.hp--;sfx.hit();hud.hitmark?.(hit.hp<=0);if(hit.kind==='target'){if(hit.hp<=0){hit.alive=false;hit.fall=0}}else{hit.flash=.12;if(hit.hp<=0){hit.alive=false;hit.dying=1.4;hit.play(hit.kind==='drone'?'Dead':'Death')}}}}
 
- function damage(n){if(dead>0)return;hp=Math.max(0,hp-n);hurtAnim=.4;hud.hurt();sfx.hurt();hud.hp(hp);if(hp<=0){dead=1.5;hud.toast('Tu es tombé·e. Retour à l’entrée de l’arène, santé restaurée.')}}
- function setStep(i){step=i;hud.steps(STEPS,step);if([1,3,4,5].includes(i)){openGate();sfx.gate()}}
+ function ghost(){for(let i=0;i<3;i++){const r=new T.Mesh(new T.RingGeometry(.35,.55,24),new T.MeshBasicMaterial({color:0xc9b8ff,transparent:true,opacity:.7,side:T.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.set(player.position.x,player.position.y+.1+i*.6,player.position.z);scene.add(r);tracers.push({line:r,life:.25+i*.05,grow:true})}}
+ function damage(n){if(dead>0||dashT>0)return;hp=Math.max(0,hp-n);hurtAnim=.4;hud.hurt();sfx.hurt();hud.hp(hp);if(hp<=0){dead=1.5;hud.toast('Tu es tombé·e. Retour à l’entrée de l’arène, santé restaurée.')}}
+ function setStep(i){step=i;hud.steps(STEPS,step);if([1,3,4,5].includes(i)){openGate();sfx.gate()}if(i===5)hud.toast('La porte est gardée. Prépare-toi.')}
  const secrets=createSecrets(scene,'tuto',{hud});
  hud.steps(STEPS,0);hud.hp(hp);hud.weapon(false);
  // Vérification visuelle : #qa=N démarre directement à l'étape N (outil de développement).
  if(qa>0){landed=true;player.position.y=0;beam.visible=beacon.visible=false;if(qa>=2){hasWeapon=true;weapon.visible=true;gunShow.visible=false;hud.weapon(true)}
-  for(let i=1;i<=qa;i++)setStep(i);if(qa>=4)targets.forEach(tg=>{tg.alive=false;tg.fall=1;tg.obj.rotation.x=-Math.PI/2});player.position.set(0,0,[2,-10,-20,-30,-45,-55][qa]??0)}
+  for(let i=1;i<=qa;i++)setStep(i);if(qa>=4)targets.forEach(tg=>{tg.alive=false;tg.fall=1;tg.obj.rotation.x=-Math.PI/2});player.position.set(0,0,[2,-10,-20,-30,-45,-58.5,-60][qa]??0)}
 
  function update(dt,t,input){const p=player.position;
   // Atterrissage
-  if(!landed){p.y=Math.max(0,p.y-dt*14);if(p.y===0){landed=true;hud.toast('Bienvenue dans WARLIKE ONE. Termine l’entraînement pour ouvrir la porte du hub.')}}
+  if(!landed){p.y=Math.max(0,p.y-dt*14);if(p.y===0){vy=0;landed=true;hud.toast('Bienvenue dans WARLIKE ONE. Termine l’entraînement pour ouvrir la porte du hub.')}}
   if(dead>0){dead-=dt;if(dead<=0){hp=100;hud.hp(hp);p.set(0,0,-29);orbs.forEach(o=>scene.remove(o.m));orbs.length=0}}
   // Déplacement
-  const blocks=step>=3?ARENA_BLOCKS:[];const v=new T.Vector3(input.s,0,-input.f);if(v.lengthSq()>0)v.normalize();v.applyAxisAngle(new T.Vector3(0,1,0),input.yaw).multiplyScalar(6.5*dt);
+  const blocks=[...(step>=3?ARENA_BLOCKS:[]),...(step<6?[{x:0,z:-63.4,w:17,d:.4}]:[])];const v=new T.Vector3(input.s,0,-input.f);if(v.lengthSq()>0)v.normalize();v.applyAxisAngle(new T.Vector3(0,1,0),input.yaw).multiplyScalar((input.sprint?9:6.5)*dt);
+  dashCd-=dt;if(input.dash&&dashCd<=0&&landed&&dead<=0){dashT=.2;dashCd=.9;dashDir.set(input.s,0,-input.f);if(dashDir.lengthSq()===0)dashDir.set(0,0,-1);dashDir.normalize().applyAxisAngle(new T.Vector3(0,1,0),input.yaw);sfx.dash();ghost()}
+  if(dashT>0){dashT-=dt;v.copy(dashDir).multiplyScalar(24*dt)}
+  if(landed){if(input.jump&&p.y===0)vy=7.2;vy-=20*dt;p.y=Math.max(0,p.y+vy*dt);if(p.y===0)vy=Math.max(0,vy)}
   if(landed&&dead<=0){if(tutoWalkable(p.x+v.x,p.z,opened,blocks))p.x+=v.x;if(tutoWalkable(p.x,p.z+v.z,opened,blocks))p.z+=v.z}
   player.rotation.y=input.yaw;tag.position.set(p.x,p.y+2.85,p.z);
-  shootCd-=dt;shootAnim-=dt;hurtAnim-=dt;pickAnim-=dt;if(input.shoot)fire(input.yaw);
-  const moving=(input.f||input.s)&&landed;player.userData.setMotion(pickAnim>0?'PickUp':hurtAnim>0?'RecieveHit':shootAnim>0?'Shoot_OneHanded':moving?'Run':'Idle');
+  shootCd-=dt;shootAnim-=dt;holdWeapon(input.yaw,input.pitch||0);hurtAnim-=dt;pickAnim-=dt;if(input.shoot)fire(input.ray,input.yaw);if(hasWeapon&&input.ray)hud.aim?.(!!rayTarget(input.ray.origin,input.ray.direction,live()));
+  const moving=(input.f||input.s)&&landed;player.userData.setMotion(pickAnim>0?'PickUp':hurtAnim>0?'RecieveHit':shootAnim>0?'Shoot_OneHanded':moving?'Run':hasWeapon?'Aim':'Idle');
   // Objectifs
   if(step===0&&landed&&Math.hypot(p.x-0,p.z+8)<1.6){setStep(1);beam.visible=beacon.visible=false}
-  const nearCrate=step===1&&Math.hypot(p.x-crate.x,p.z-crate.z)<2.4;const sec=secrets.update(dt,t,p,input.use&&!nearCrate);hud.prompt(nearCrate?'E · Prendre le blaster':sec.prompt||(dist2Portal()<4&&step===5?'Avance dans la porte':''));
+  const nearCrate=step===1&&Math.hypot(p.x-crate.x,p.z-crate.z)<2.4;const sec=secrets.update(dt,t,p,input.use&&!nearCrate);hud.prompt(nearCrate?'E · Prendre le blaster':sec.prompt||(dist2Portal()<4&&step===6?'Avance dans la porte':''));
   if(nearCrate&&input.use){sfx.pickup();hasWeapon=true;weapon.visible=true;gunShow.visible=false;pickAnim=.9;hud.weapon(true);hud.toast('Blaster équipé. Tire avec clic gauche ou F.');setStep(2)}
   for(const tg of targets)if(!tg.alive&&tg.fall!==undefined&&tg.fall<1){tg.fall=Math.min(1,tg.fall+dt*3);tg.obj.rotation.x=-tg.fall*Math.PI/2}
   if(step===2&&targets.every(tg=>!tg.alive)){setStep(3);hud.toast('Bien visé ! L’arène est ouverte.')}
   if(step===3&&!fightStarted&&p.z<-29.5){fightStarted=true;spawnEnemy('drone',-5,-44);spawnEnemy('drone',5,-44);spawnEnemy('walker',0,-45.5);hud.toast('Attention : deux drones et un marcheur !')}
-  if(step===3&&fightStarted&&enemies.length===3&&enemies.every(e=>!e.alive)){setStep(4);hud.toast(hp<100?'Arène nettoyée. Va te soigner.':'Arène nettoyée sans une égratignure ! Prends quand même la trousse.')}
-  if(step===4&&!kitTaken&&Math.hypot(p.x-0,p.z+52)<1.4){kitTaken=true;kit.visible=kitGlow.visible=false;hp=100;sfx.heal();hud.hp(hp);hud.healed();hud.toast('Santé restaurée.');setStep(5)}
-  if(step===5&&Math.abs(p.x)<1.8&&p.z<portalZ+1.2){step=6;hud.steps(STEPS,6);player.userData.setMotion('Victory');onDone()}
+  if(step===3&&fightStarted&&enemies.length===3&&enemies.every(e=>!e.alive&&e.kind!=='boss')){setStep(4);hud.toast(hp<100?'Arène nettoyée. Va te soigner.':'Arène nettoyée sans une égratignure ! Prends quand même la trousse.')}
+  if(step===4&&!kitTaken&&Math.hypot(p.x-0,p.z+52)<1.4){kitTaken=true;kit.visible=kitGlow.visible=false;hp=100;sfx.heal();hud.hp(hp);hud.healed();setStep(5)}
+  if(step===5&&!bossSpawned&&p.z<-58){bossSpawned=true;spawnEnemy('boss',0,-64.5).then(b=>{boss=b});hud.toast('Le gardien de la porte se réveille !')}
+  if(step===5&&boss){hud.boss(boss.alive?boss.hp/boss.max:0,'Gardien de la porte');if(!boss.alive){setStep(6);barrier.visible=false;hud.boss(null);hud.toast('Le gardien est tombé. La porte WARLIKE ONE est ouverte.')}}
+  if(step===6&&Math.abs(p.x)<1.8&&p.z<portalZ+1.2){step=7;hud.steps(STEPS,7);player.userData.setMotion('Victory');onDone()}
   // Ennemis
   for(const e of enemies){e.mixer?.update(dt);const h=e.holder;
    if(!e.alive){e.dying-=dt;if(e.dying<.6)h.position.y-=dt*2;if(e.dying<=0&&h.parent)scene.remove(h);continue}
    if(e.flash>0){e.flash-=dt;e.root.traverse(o=>{if(o.isMesh&&o.material.emissive)o.material.emissive.setHex(e.flash>0?0xff4444:0x000000)})}
    const dx=p.x-h.position.x,dz=p.z-h.position.z,d=Math.hypot(dx,dz);h.rotation.y=Math.atan2(dx,dz);e.cd-=dt;
-   if(e.kind==='drone'){const want=d>8?1:d<5.5?-1:0,side=Math.sin(t/900+h.position.x);h.position.x+=(dx/d*want+(-dz/d)*side*.6)*2.4*dt;h.position.z+=(dz/d*want+(dx/d)*side*.6)*2.4*dt;h.position.y=1.2+Math.sin(t/400+h.position.x)*.25;e.play(want?'Run':'Idle');
-    if(e.cd<=0&&d<16&&dead<=0){e.cd=2.2;e.play('Shoot');const m=new T.Mesh(new T.SphereGeometry(.2,10,8),new T.MeshBasicMaterial({color:0xff3d7a}));m.position.set(h.position.x,h.position.y+.6,h.position.z);scene.add(m);const dir=new T.Vector3(p.x,1.3,p.z).sub(m.position).normalize();orbs.push({m,dir,life:3})}}
-   else{if(d>1.5){h.position.x+=dx/d*2.5*dt;h.position.z+=dz/d*2.5*dt;e.play('Walk')}else if(e.cd<=0&&dead<=0){e.cd=1.3;e.play('Attack');damage(12)}}
-   h.position.x=Math.max(-8,Math.min(8,h.position.x));h.position.z=Math.max(-46,Math.min(-28,h.position.z));e.x=h.position.x;e.z=h.position.z;e.y=h.position.y+(e.kind==='drone'?.5:1)}
-  for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];o.m.position.addScaledVector(o.dir,9*dt);o.life-=dt;const hitMe=o.m.position.distanceTo(new T.Vector3(p.x,1.3,p.z))<.75;if(hitMe)damage(15);if(hitMe||o.life<=0){scene.remove(o.m);orbs.splice(i,1)}}
-  for(let i=tracers.length-1;i>=0;i--){const tr=tracers[i];tr.life-=dt;if(tr.life<=0){scene.remove(tr.line);tracers.splice(i,1)}}
+   e.bar.fg.scale.x=1.2*Math.max(0,e.hp/e.max);e.bar.bg.visible=e.bar.fg.visible=e.alive;
+   if(e.kind==='boss'){h.position.x=Math.sin(t/1400)*5;e.play(e.cd>1.2?'Shoot':'Walk');if(e.cd<=0&&dead<=0){e.cd=1.9;for(const a of[-.28,0,.28]){const m=new T.Mesh(new T.SphereGeometry(.26,10,8),new T.MeshBasicMaterial({color:0xff8a3d}));m.position.set(h.position.x,2.4,h.position.z);scene.add(m);const dir=new T.Vector3(p.x,1.3,p.z).sub(m.position).normalize().applyAxisAngle(new T.Vector3(0,1,0),a);orbs.push({m,dir,life:4,dmg:11})}}}
+   else if(e.kind==='drone'){const want=d>8?1:d<5.5?-1:0,side=Math.sin(t/900+h.position.x);h.position.x+=(dx/d*want+(-dz/d)*side*.6)*2.4*dt;h.position.z+=(dz/d*want+(dx/d)*side*.6)*2.4*dt;h.position.y=1.2+Math.sin(t/400+h.position.x)*.25;e.play(want?'Run':'Idle');
+    if(e.cd<=0&&d<16&&dead<=0){e.cd=2.7;e.play('Shoot');const m=new T.Mesh(new T.SphereGeometry(.2,10,8),new T.MeshBasicMaterial({color:0xff3d7a}));m.position.set(h.position.x,h.position.y+.6,h.position.z);scene.add(m);const dir=new T.Vector3(p.x,1.3,p.z).sub(m.position).normalize();orbs.push({m,dir,life:3})}}
+   else{if(d>1.5){h.position.x+=dx/d*2.5*dt;h.position.z+=dz/d*2.5*dt;e.play('Walk')}else if(e.cd<=0&&dead<=0){e.cd=1.5;e.play('Attack');damage(8)}}
+   h.position.x=Math.max(-8,Math.min(8,h.position.x));if(e.kind!=='boss')h.position.z=Math.max(-46,Math.min(-28,h.position.z));e.x=h.position.x;e.z=h.position.z;e.y=h.position.y+({drone:.5,walker:1,boss:1.8})[e.kind]}
+  for(let i=orbs.length-1;i>=0;i--){const o=orbs[i];o.m.position.addScaledVector(o.dir,9*dt);o.life-=dt;const hitMe=o.m.position.distanceTo(new T.Vector3(p.x,1.3,p.z))<.75;if(hitMe)damage(o.dmg||9);if(hitMe||o.life<=0){scene.remove(o.m);orbs.splice(i,1)}}
+  for(let i=tracers.length-1;i>=0;i--){const tr=tracers[i];tr.life-=dt;if(tr.grow){tr.line.scale.multiplyScalar(1+dt*4);tr.line.material.opacity=Math.max(0,tr.line.material.opacity-dt*3)}if(tr.life<=0){scene.remove(tr.line);tracers.splice(i,1)}}
   anim.forEach(f=>f(t,dt))}
  const dist2Portal=()=>Math.hypot(player.position.x,player.position.z-portalZ);
  return {scene,player,update,get step(){return step},dispose(){player.userData.dispose?.();for(const e of enemies)e.mixer?.stopAllAction()}}}
