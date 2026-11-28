@@ -12,7 +12,17 @@ export const plaza={x:0,z:0,r:9,fountain:3.2};
 export const trees=[...[-30,-24,-18,-12,-6,6,12,18,24,30].map(x=>({x,z:33})),...[45,135,225,315].map(a=>({x:Math.round(Math.cos(a*Math.PI/180)*12*10)/10,z:Math.round(Math.sin(a*Math.PI/180)*12*10)/10})),{x:-8,z:-31},{x:8,z:-31},{x:-34,z:9},{x:34,z:0},{x:34,z:-6},{x:34,z:6}];
 // Grands modèles posés dans la ville (collision circulaire).
 export const landmarks=[{id:'mars-habitat',x:-33,z:-33,r:3.2},{id:'industrial-warehouse',x:33,z:-33,r:3.6}];
-export function walkable(x,z){return Math.abs(x)<=39&&Math.abs(z)<=39&&!districts.some(d=>Math.abs(x-d.x)<5.5&&Math.abs(z-d.z)<5.5)&&Math.hypot(x-plaza.x,z-plaza.z)>plaza.fountain&&!trees.some(t=>Math.hypot(x-t.x,z-t.z)<.7)&&!landmarks.some(l=>Math.hypot(x-l.x,z-l.z)<l.r)}
+// Collisions issues de la scène WarLike Engine (boîtes au sol) ; sinon disposition par défaut ci-dessus.
+let sceneObstacles=null;
+export function useSceneLayout(lay){
+  for(const d of districts){const o=lay.districts.find(x=>x.name===d.name);if(o){d.x=o.x;d.z=o.z}}
+  sceneObstacles=lay.obstacles.hub.map(o=>({x:o.x,z:o.z,hw:o.w/2+.3,hd:o.d/2+.3,round:o.shape==='cylinder'}));
+}
+export function resetSceneLayout(){sceneObstacles=null}
+const blocked=(x,z,o)=>o.round?Math.hypot((x-o.x)/o.hw,(z-o.z)/o.hd)<1:Math.abs(x-o.x)<o.hw&&Math.abs(z-o.z)<o.hd;
+export function walkable(x,z){if(Math.abs(x)>39||Math.abs(z)>39)return false;
+  if(sceneObstacles)return !sceneObstacles.some(o=>blocked(x,z,o));
+  return !districts.some(d=>Math.abs(x-d.x)<5.5&&Math.abs(z-d.z)<5.5)&&Math.hypot(x-plaza.x,z-plaza.z)>plaza.fountain&&!trees.some(t=>Math.hypot(x-t.x,z-t.z)<.7)&&!landmarks.some(l=>Math.hypot(x-l.x,z-l.z)<l.r)}
 // Chaque district ouvre le site en ligne de son application WarLike.
 export const destination=d=>'https://'+d.repo.toLowerCase()+'.pages.dev/';
 // Personnages jouables : tous viennent de l'univers WarLike. Chacun appartient à un district

@@ -5,7 +5,8 @@ import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
 // Modèles venant de WarLike Asset Stores (voir assets/models/licenses).
 export const manager=new T.LoadingManager();
 const loader=new GLTFLoader(manager),cache=new Map();
-export function loadModel(path){if(!cache.has(path))cache.set(path,loader.loadAsync('./assets/models/'+path).catch(err=>{console.warn('Modèle indisponible :',path,err);return null}));return cache.get(path)}
+export function loadModel(path){return loadUrl(/^https?:/.test(path)?path:'./assets/models/'+path)}
+export function loadUrl(url){if(!cache.has(url))cache.set(url,loader.loadAsync(url).catch(err=>{console.warn('Modèle indisponible :',url,err);return null}));return cache.get(url)}
 
 // Pose un modèle statique : copie, mise à l'échelle optionnelle et ombres douces.
 export async function place(scene,path,{x=0,y=0,z=0,ry=0,scale=1,height=null,fit=null}={}){const g=await loadModel(path);if(!g)return null;const o=g.scene.clone(true);

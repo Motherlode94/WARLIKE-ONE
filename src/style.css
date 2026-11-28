@@ -54,3 +54,5 @@ body.tuto .found{top:16px}
 #bossbar div{height:12px;border-radius:7px;background:#2a1430;border:1px solid #ff4d6d88;overflow:hidden}#bossfill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff4d6d,#ff8a3d);transition:width .2s}
 #touch #jumpBtn{display:none}@media(pointer:coarse){#touch #jumpBtn,#touch #dashBtn:not([hidden]){display:block}}
 #crosshair.lock{border-color:#ff4d6d;box-shadow:0 0 10px #ff4d6d}
+
+#directory .engine{grid-column:1/-1;border-top:1px solid #39406a;margin-top:8px;padding-top:8px}#directory .engine h3{margin:0 0 4px}#directory .engine p{margin:4px 0;color:#bcbad7;font-size:13px}.button{display:inline-block;background:#34305c;color:#fff;border:1px solid #8276b7;border-radius:6px;padding:10px;margin:3px;cursor:pointer}

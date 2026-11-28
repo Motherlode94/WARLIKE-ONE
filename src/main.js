@@ -2,6 +2,8 @@ import * as T from 'three';
 import {districts,entrance,nearby,walkable,destination,personas,personaById,homeOf,spawnFor,cleanName} from './world.js';
 import {makeFigure,textSprite,animateGear,mixers} from './figure.js';
 import {buildCity} from './city.js';
+import {loadEngineScene,layout,saveImportedScene,LOCAL_KEY} from './engine-scene.js';
+import {useSceneLayout} from './world.js';
 import {createTutorial} from './tutorial.js';
 import {createSecrets,found,onFound} from './discoveries.js';
 import {SECRETS} from './world.js';
@@ -15,7 +17,13 @@ const hex=n=>'#'+n.toString(16).padStart(6,'0');
 const scene=new T.Scene();
 const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,400);
 const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.outputColorSpace=T.SRGBColorSpace;$('#world').append(renderer.domElement);
-const city=buildCity(scene);
+// La scène WarLike Engine décrit le monde : décor, positions des districts, personnages, ennemis et découvertes.
+const engineScene=await loadEngineScene().catch(e=>{console.warn(e);return {entities:[],source:'indisponible'}});
+const lay=layout(engineScene.entities);
+if(lay.districts.length)useSceneLayout(lay);
+{const alias={'concert-studio':/^Scène · concert SEVEN/,'crate-business':/^Caisse · BUSINESS/,'fountain-lore':/^Fontaine$/};
+ for(const sct of SECRETS){const o=lay.find(sct.where,alias[sct.id]||new RegExp('^'+sct.title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$'));if(o){sct.x=o.x;sct.z=o.z}}}
+const city=buildCity(scene,lay);
 
 // Balise du district d'origine
 const beacon=new T.Mesh(new T.CylinderGeometry(1.2,1.2,40,24,1,true),new T.MeshBasicMaterial({transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false}));beacon.visible=false;scene.add(beacon);
@@ -31,7 +39,7 @@ function buildAvatar(p,name){avatar.children.forEach(c=>c.userData.dispose?.());
 const npcs=new T.Group();scene.add(npcs);
 function placeNpcs(player){npcs.children.forEach(c=>c.userData.dispose?.());npcs.clear();const byDistrict={};for(const p of personas){if(p.id===player.id)continue;(byDistrict[p.district]??=[]).push(p)}
  for(const [id,list] of Object.entries(byDistrict)){const d=districts.find(x=>x.id===id),e=entrance(d),out=d.x===0?{x:0,z:1}:{x:-Math.sign(d.x),z:0},side={x:out.z,z:-out.x};
-  const slots=[2.6,-2.6,3.9,-3.9,5.2,-5.2,6.5];list.forEach((p,i)=>{const k=slots[i],f=makeFigure(p);f.position.set(e.x+out.x*.4+side.x*k,0,e.z+out.z*.4+side.z*k);f.rotation.y=Math.atan2(-out.x,-out.z);Object.assign(f.userData,{base:f.rotation.y,phase:i*1.7+d.x,district:d.id});
+  const slots=[2.6,-2.6,3.9,-3.9,5.2,-5.2,6.5];list.forEach((p,i)=>{const k=slots[i],f=makeFigure(p),at=lay.personas.find(o=>o.name===p.name);if(at)f.position.set(at.x,0,at.z);else f.position.set(e.x+out.x*.4+side.x*k,0,e.z+out.z*.4+side.z*k);f.rotation.y=Math.atan2(-out.x,-out.z);Object.assign(f.userData,{base:f.rotation.y,phase:i*1.7+d.x,district:d.id});
    const name=textSprite(p.name,{w:512,h:128,font:'bold 50px sans-serif',bg:null,fg:'#e6e0ff'});name.scale.set(2.2,.55,1);name.position.y=2.75;name.material.opacity=0;f.add(name);f.userData.name=name;npcs.add(f)})}}
 
 // État
@@ -95,9 +103,14 @@ const hud={
  boss(r,name){$('#bossbar').hidden=r===null||r===undefined;if(r!=null){$('#bossfill').style.width=(r*100)+'%';$('#bossname').textContent=name}},
  weapon(on){$('#weaponTag').textContent=on?'Blaster équipé · clic gauche ou F pour tirer':'Mains nues';show('#crosshair',on);show('#fireBtn',on)}};
 function startTutorial(){if(!persona)return;tuto?.dispose();keys.clear();mode='tuto';yaw=0;document.body.classList.add('tuto');show('#tuto',true);show('#hpbar',true);show('#useBtn',true);show('#dashBtn',true);
- tuto=createTutorial({persona,name:pseudo,hud,onDone:finishTutorial,qa:Number(((location.search+location.hash).match(/qa=(\d)/)||[])[1]||0)})}
+ tuto=createTutorial({lay:lay.tuto.length?lay:null,persona,name:pseudo,hud,onDone:finishTutorial,qa:Number(((location.search+location.hash).match(/qa=(\d)/)||[])[1]||0)})}
 function finishTutorial(){$('#fade').style.opacity=1;setTimeout(()=>{store.set('warlike-one:tuto-done','1');mode='hub';tuto?.dispose();tuto=null;document.body.classList.remove('tuto');for(const id of['#tuto','#hpbar','#crosshair','#prompt','#fireBtn','#useBtn','#dashBtn','#bossbar'])show(id,false);goHome();$('#fade').style.opacity=0;hud.toast('Bienvenue dans le hub WARLIKE ONE. Chaque porte ouvre une application.')},700)}
 $('#replay').onclick=()=>{dialog.close();startTutorial()};
+// Scène WarLike Engine : importer une scène exportée depuis l'éditeur, ou revenir à la scène officielle
+$('#sceneSource').textContent=engineScene.source==='import'?'Scène importée depuis WarLike Engine ('+engineScene.entities.length+' objets)':'Scène officielle WarLike Engine ('+engineScene.entities.length+' objets)';
+$('#sceneReset').hidden=engineScene.source!=='import';
+$('#sceneFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=saveImportedScene(await f.text());hud.toast(n+' objets importés depuis WarLike Engine. Rechargement…');setTimeout(()=>location.reload(),700)}catch(err){hud.toast('Import impossible : '+err.message)}};
+$('#sceneReset').onclick=()=>{try{localStorage.removeItem(LOCAL_KEY)}catch{}location.reload()};
 // Journal des découvertes
 function renderFound(){$('#foundCount').textContent=found.size+'/'+SECRETS.length}
 function openJournal(){keys.clear();document.exitPointerLock?.();const ul=$('#journalList');ul.replaceChildren(...SECRETS.map(s=>{const li=document.createElement('li'),ok=found.has(s.id);li.className=ok?'ok':'';li.innerHTML='';const b=document.createElement('b');b.textContent=ok?s.title:'???';const sm=document.createElement('small');sm.textContent=(s.where==='tuto'?'Entraînement · ':'Hub · ')+(ok?'trouvé':s.hint);li.append(b,sm);return li}));$('#journalTotal').textContent=found.size+' sur '+SECRETS.length;$('#journal').showModal()}
