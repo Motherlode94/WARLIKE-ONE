@@ -8,3 +8,5 @@ test('every persona belongs to a district and spawns on walkable ground facing h
   if(p.portrait)assert.ok(existsSync(new URL('../assets/portraits/'+p.portrait,import.meta.url)),p.portrait)}
  for(const d of districts)assert.ok(personas.some(p=>p.district===d.id),d.id+' has a persona')});
 test('pseudo is cleaned and unknown ids are ignored',()=>{assert.equal(cleanName('  <Neo>\n '),'Neo');assert.equal(cleanName('x'.repeat(30)).length,16);assert.equal(personaById('inconnu'),null)});
+import {plaza,trees} from '../src/world.js';
+test('fountain and trees block movement but never an entrance or a spawn',()=>{assert.ok(!walkable(0,0));assert.ok(walkable(0,12));for(const t of trees)assert.ok(!walkable(t.x,t.z));for(const d of districts){const e={x:d.x+(d.x===0?0:-Math.sign(d.x)*6),z:d.z+(d.x===0?6:0)};assert.ok(trees.every(t=>Math.hypot(t.x-e.x,t.z-e.z)>3),d.id)}});

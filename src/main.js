@@ -1,43 +1,34 @@
 import * as T from 'three';
-import {districts,entrance,nearby,walkable,destination,personas,personaById,homeOf,spawnFor,gearOf,cleanName} from './world.js';
+import {districts,entrance,nearby,walkable,destination,personas,personaById,homeOf,spawnFor,cleanName} from './world.js';
+import {makeFigure,textSprite,animateGear,mixers} from './figure.js';
+import {buildCity} from './city.js';
 
 const $=s=>document.querySelector(s);
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
 
 // Scène
-const scene=new T.Scene();scene.background=new T.Color(0x15152e);scene.fog=new T.FogExp2(0x15152e,.009);
-const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
-const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);$('#world').append(renderer.domElement);
-scene.add(new T.HemisphereLight(0xb9caff,0x222039,2));const light=new T.DirectionalLight(0xffb9df,2);light.position.set(15,30,10);scene.add(light);
-const mat=(color,emissive=0,extra={})=>new T.MeshStandardMaterial({color,emissive,emissiveIntensity:.8,...extra});
-function cube(w,h,d,x,y,z,color,emissive=0){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(color,emissive));m.position.set(x,y,z);scene.add(m);return m}
-cube(80,.2,80,0,-.1,0,0x272a42);const grid=new T.GridHelper(80,40,0x7755aa,0x39394f);grid.position.y=.02;scene.add(grid);
-function textSprite(text,{w=1024,h=256,font='bold 96px sans-serif',bg='#101526',fg='#fff'}={}){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');if(bg){ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)}ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=fg;ctx.fillText(text,w/2,h/2+4);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));return s}
-for(const d of districts){const h=d.id==='heart'?24:10;cube(10,h,10,d.x,h/2,d.z,0x24273d);for(let y=2;y<h;y+=3)cube(10.1,.13,10.1,d.x,y,d.z,d.color,d.color);const p=entrance(d);cube(3,.12,3,p.x,.1,p.z,d.color,d.color);const label=textSprite(d.name);label.position.set(d.x,h+1.5,d.z);label.scale.set(11,2.75,1);scene.add(label)}
+const scene=new T.Scene();
+const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,400);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.outputColorSpace=T.SRGBColorSpace;$('#world').append(renderer.domElement);
+const city=buildCity(scene);
 
 // Balise du district d'origine
 const beacon=new T.Mesh(new T.CylinderGeometry(1.2,1.2,40,24,1,true),new T.MeshBasicMaterial({transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false}));beacon.visible=false;scene.add(beacon);
 
-// Avatar construit à partir du personnage et de son district
+// Avatar du joueur
 const avatar=new T.Group();scene.add(avatar);let tag=null;
-function gear(kind,color){const g=new T.Group(),m=mat(color,color,{emissiveIntensity:.35});
- if(kind==='helmet'){const dome=new T.Mesh(new T.SphereGeometry(.33,20,10,0,Math.PI*2,0,Math.PI/2),mat(0xf2c14e));dome.position.y=2.02;const brim=new T.Mesh(new T.CylinderGeometry(.42,.42,.04,24),mat(0xf2c14e));brim.position.y=2.02;g.add(dome,brim)}
- if(kind==='cube'){const c=new T.Mesh(new T.BoxGeometry(.22,.22,.22),m);c.position.set(.6,2.25,0);c.userData.orbit=true;g.add(c)}
- if(kind==='book'){const b=new T.Mesh(new T.BoxGeometry(.5,.62,.14),m);b.position.set(0,1.25,.42);g.add(b)}
- if(kind==='halo'){const h=new T.Mesh(new T.TorusGeometry(.32,.035,8,32),mat(color,color,{emissiveIntensity:1.4}));h.rotation.x=Math.PI/2;h.position.y=2.42;g.add(h)}
- if(kind==='headset'){const band=new T.Mesh(new T.TorusGeometry(.31,.04,8,24,Math.PI),mat(0x222233));band.position.y=1.98;const l=new T.Mesh(new T.SphereGeometry(.1),m),r=l.clone();l.position.set(-.3,1.92,0);r.position.set(.3,1.92,0);const mic=new T.Mesh(new T.CylinderGeometry(.02,.02,.32),mat(0x222233));mic.rotation.z=Math.PI/2.6;mic.position.set(-.2,1.78,-.2);g.add(band,l,r,mic)}
- if(kind==='case'){const c=new T.Mesh(new T.BoxGeometry(.42,.3,.12),mat(0x5a3a22));c.position.set(.55,.75,0);const h=new T.Mesh(new T.TorusGeometry(.08,.02,6,12,Math.PI),mat(0x222222));h.position.set(.55,.92,0);g.add(c,h)}
- return g}
-function buildAvatar(p,pseudo){avatar.clear();const home=homeOf(p);
- const body=new T.Mesh(new T.CapsuleGeometry(.38,.95),mat(p.outfit));body.position.y=1;
- const trim=new T.Mesh(new T.TorusGeometry(.39,.04,8,32),mat(home.color,home.color));trim.rotation.x=Math.PI/2;trim.position.y=1.25;
- const head=new T.Mesh(new T.SphereGeometry(.29,24,16),mat(p.skin));head.position.y=1.95;
- const hair=new T.Mesh(new T.SphereGeometry(.305,24,12,0,Math.PI*2,0,Math.PI*.55),mat(p.hair));hair.position.y=1.97;hair.rotation.x=.25;
- avatar.add(body,trim,head,hair,gear(gearOf[p.district],home.color));
+function buildAvatar(p,name){avatar.children.forEach(c=>c.userData.dispose?.());avatar.clear();avatar.add(makeFigure(p));
  if(tag){scene.remove(tag);tag.material.map.dispose();tag.material.dispose()}
- tag=textSprite(pseudo||p.name,{w:512,h:128,font:'bold 54px sans-serif',bg:null,fg:'#ffffff'});tag.scale.set(2.6,.65,1);scene.add(tag);
- beacon.material.color.setHex(home.color);const e=entrance(home);beacon.position.set(e.x,20,e.z);beacon.visible=true}
+ tag=textSprite(name||p.name,{w:512,h:128,font:'bold 54px sans-serif',bg:null,fg:'#ffffff'});tag.scale.set(2.6,.65,1);scene.add(tag);
+ const home=homeOf(p);beacon.material.color.setHex(home.color);const e=entrance(home);beacon.position.set(e.x,20,e.z);beacon.visible=true;placeNpcs(p)}
+
+// Les autres personnages attendent devant leur district
+const npcs=new T.Group();scene.add(npcs);
+function placeNpcs(player){npcs.children.forEach(c=>c.userData.dispose?.());npcs.clear();const byDistrict={};for(const p of personas){if(p.id===player.id)continue;(byDistrict[p.district]??=[]).push(p)}
+ for(const [id,list] of Object.entries(byDistrict)){const d=districts.find(x=>x.id===id),e=entrance(d),out=d.x===0?{x:0,z:1}:{x:-Math.sign(d.x),z:0},side={x:out.z,z:-out.x};
+  const slots=[2.6,-2.6,3.9,-3.9,5.2,-5.2,6.5];list.forEach((p,i)=>{const k=slots[i],f=makeFigure(p);f.position.set(e.x+out.x*.4+side.x*k,0,e.z+out.z*.4+side.z*k);f.rotation.y=Math.atan2(-out.x,-out.z);Object.assign(f.userData,{base:f.rotation.y,phase:i*1.7+d.x});
+   const name=textSprite(p.name,{w:512,h:128,font:'bold 50px sans-serif',bg:null,fg:'#e6e0ff'});name.scale.set(2.2,.55,1);name.position.y=2.75;name.material.opacity=0;f.add(name);f.userData.name=name;npcs.add(f)})}}
 
 // État
 const keys=new Set(),dialog=$('#directory'),select=$('#select'),enter=$('#enter'),near=$('#near');
@@ -83,13 +74,23 @@ avatar.position.set(0,0,12);
 if(persona)applyPersona(persona,pseudo);else{buildAvatar(personas[0],'');avatar.visible=false;tag.visible=false;beacon.visible=false;openSelect()}
 select.addEventListener('close',()=>{if(persona&&!fps){avatar.visible=true;tag.visible=true}});
 
+// Mini-carte
+const mini=$('#minimap'),mctx=mini.getContext('2d');
+function drawMinimap(p){const S=mini.width,k=S/84,X=x=>(x+42)*k,Z=z=>(z+42)*k;mctx.clearRect(0,0,S,S);mctx.fillStyle='#0d1024cc';mctx.fillRect(0,0,S,S);
+ mctx.strokeStyle='#3a3e5e';mctx.lineWidth=5*k;mctx.strokeRect(X(-13),Z(-22),26*k,48*k);mctx.beginPath();mctx.moveTo(X(0),Z(-22));mctx.lineTo(X(0),Z(39));mctx.stroke();
+ mctx.fillStyle='#34375a';mctx.beginPath();mctx.arc(X(0),Z(0),9*k,0,7);mctx.fill();
+ for(const d of districts){const mine=persona&&d.id===persona.district;mctx.fillStyle=hex(d.color);mctx.globalAlpha=mine?1:.7;mctx.fillRect(X(d.x-5),Z(d.z-5),10*k,10*k);mctx.globalAlpha=1;if(mine){mctx.strokeStyle='#fff';mctx.lineWidth=2;mctx.strokeRect(X(d.x-5)-2,Z(d.z-5)-2,10*k+4,10*k+4)}}
+ mctx.save();mctx.translate(X(p.x),Z(p.z));mctx.rotate(-yaw);mctx.fillStyle='#fff';mctx.beginPath();mctx.moveTo(0,-7);mctx.lineTo(5,5);mctx.lineTo(0,2);mctx.lineTo(-5,5);mctx.closePath();mctx.fill();mctx.restore()}
+
 let last=performance.now();
 function frame(t){const dt=Math.min((t-last)/1000,.05);last=t;const has=(...a)=>a.some(x=>keys.has(x));
  const f=Number(has('KeyW','KeyZ','ArrowUp'))-Number(has('KeyS','ArrowDown')),s=Number(has('KeyD','ArrowRight'))-Number(has('KeyA','KeyQ','ArrowLeft'));
  const v=new T.Vector3(s,0,-f).normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw).multiplyScalar(7*dt);const p=avatar.position;
  if(!dialog.open&&!select.open){if(walkable(p.x+v.x,p.z))p.x+=v.x;if(walkable(p.x,p.z+v.z))p.z+=v.z}
- avatar.rotation.y=yaw;avatar.children.at(-1)?.traverse(o=>{if(o.userData.orbit){o.position.set(Math.cos(t/500)*.6,2.25+Math.sin(t/300)*.06,Math.sin(t/500)*.6);o.rotation.y=t/400}});
- if(tag)tag.position.set(p.x,2.85,p.z);beacon.material.opacity=.12+Math.sin(t/600)*.06;
+ avatar.rotation.y=yaw;animateGear(avatar,t);city.update(t);
+ for(const n of npcs.children){const u=n.userData,dist=Math.hypot(n.position.x-p.x,n.position.z-p.z);n.rotation.y=dist<6?Math.atan2(n.position.x-p.x,n.position.z-p.z):u.base+Math.sin(t/2500+u.phase)*.35;u.name.material.opacity+=((dist<7?1:0)-u.name.material.opacity)*.12;animateGear(n,t+u.phase*300)}
+ drawMinimap(p);
+ if(tag)tag.position.set(p.x,2.85,p.z);const moving=(f||s)&&!dialog.open&&!select.open;avatar.children[0]?.userData.setMotion?.(moving?'Run':'Idle');for(const m of mixers)m.update(dt);beacon.material.opacity=.12+Math.sin(t/600)*.06;
  const offset=new T.Vector3(0,fps?1.9:4.5,fps?0:8).applyAxisAngle(new T.Vector3(0,1,0),yaw);camera.position.copy(p).add(offset);camera.lookAt(p.clone().add(new T.Vector3(0,fps?1.9:1.2,-5).applyAxisAngle(new T.Vector3(0,1,0),yaw)));
  current=nearby(p);near.textContent=current?(persona&&current.id===persona.district?'Chez toi : ':'Entrée : ')+current.name:'Explore la ville';enter.disabled=!current;
  renderer.render(scene,camera);requestAnimationFrame(frame)}
