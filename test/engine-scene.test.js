@@ -1,7 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {layout,toWorld,validScene,saveImportedScene,LOCAL_KEY,loadEngineScene,modelUrl} from '../src/engine-scene.js';
+import {layout,toWorld,validScene,saveImportedScene,LOCAL_KEY,loadEngineScene,modelUrl,resolveModels,ENGINE_SCENE_URL,STORE} from '../src/engine-scene.js';
+import {registerModels} from '../src/engine-scene.js';
 const scene=JSON.parse(readFileSync(new URL('../assets/scene/warlike-one.scene.json',import.meta.url)));
-const entities=validScene(scene);
+const entities=validScene(scene);registerModels(scene.models);
 
 test('la scène officielle WarLike Engine décrit le hub et l’entraînement',()=>{
   const l=layout(entities);
@@ -25,14 +26,24 @@ test('un objet déplacé ou ajouté dans l’Engine apparaît dans le jeu',()=>{
 test('un objet supprimé dans l’Engine disparaît du jeu',()=>{
   const l=layout(entities.filter(e=>e.name!=='Fontaine'));assert.equal(l.find('hub',/^Fontaine$/),null);
 });
-test('une scène exportée par l’éditeur est importée puis prioritaire',async()=>{
-  const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
-  const n=saveImportedScene(JSON.stringify({version:5,entities,camera:{}}),storage);
-  assert.equal(n,entities.length);assert.ok(store.has(LOCAL_KEY));
-  const got=await loadEngineScene(storage);assert.equal(got.source,'import');assert.equal(got.entities.length,entities.length);
+test('le jeu lit la scène en ligne de WarLike Engine, l’import local reste prioritaire',async()=>{
+  const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},asked=[];
+  const fetcher=async url=>{asked.push(url);return scene};
+  const live=await loadEngineScene(storage,{fetcher,importRegistry:async()=>({model3dById:()=>null})});
+  assert.equal(live.source,'engine');assert.equal(asked[0],ENGINE_SCENE_URL);assert.match(ENGINE_SCENE_URL,/^https:\/\/warlike-engine\.pages\.dev\//);
+  const n=saveImportedScene(JSON.stringify({version:5,entities,camera:{}}),storage);assert.equal(n,entities.length);
+  const got=await loadEngineScene(storage,{fetcher,importRegistry:async()=>({model3dById:()=>null})});assert.equal(got.source,'import');assert.equal(got.entities.length,entities.length);
   assert.throws(()=>saveImportedScene('{"foo":1}',storage));
 });
-test('les modèles du catalogue Engine pointent vers l’Asset Store',()=>{
+test('Engine injoignable : copie de secours',async()=>{
+  const fetcher=async url=>{if(url===ENGINE_SCENE_URL)throw Error('hors ligne');return scene};
+  const got=await loadEngineScene({getItem:()=>null},{fetcher,importRegistry:async()=>({model3dById:()=>null})});assert.equal(got.source,'copie');
+});
+test('un modèle ajouté dans l’éditeur est résolu par le registre de l’Engine',async()=>{
+  const n=await resolveModels([{model3dId:'modele-ajoute-test'}],{importRegistry:async()=>({model3dById:id=>id==='modele-ajoute-test'?{url:'./assets/free/kenney/car-kit/police.glb'}:null})});
+  assert.equal(n,1);assert.equal(modelUrl('modele-ajoute-test'),STORE+'kenney/car-kit/police.glb');
+});
+test('les modèles de la scène pointent vers l’Asset Store',()=>{
   const withModel=entities.map(toWorld).filter(o=>o.model);assert.ok(withModel.length>50);
   for(const o of withModel)assert.match(modelUrl(o.model),/^https:\/\/warlike-asset-stores\.pages\.dev\/assets\/free\/.+\.glb$/);
 });

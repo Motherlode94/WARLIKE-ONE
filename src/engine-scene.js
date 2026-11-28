@@ -1,19 +1,29 @@
 // Scène WarLike Engine → monde WARLIKE ONE.
 // Comme un éditeur et son jeu : la scène créée dans WarLike Engine (examples/warlike-one) est la source
 // de la disposition. Tout objet ajouté, déplacé, recoloré ou supprimé dans l'Engine apparaît ici.
-import {CATALOG} from './catalog.js';
-
+export const ENGINE='https://warlike-engine.pages.dev/';  // WarLike Engine : l'éditeur, source du monde
 export const UNIT=64;                       // unités Engine par mètre
 export const STORE='https://warlike-asset-stores.pages.dev/assets/free/'; // mêmes fichiers que l'Engine, CORS ouvert
-export const SCENE_URL='./assets/scene/warlike-one.scene.json';
+export const ENGINE_SCENE_URL=ENGINE+'examples/warlike-one/warlike-one.scene.json';
+export const SNAPSHOT_URL='./assets/scene/warlike-one.scene.json'; // copie de secours si l'Engine est injoignable
 export const LOCAL_KEY='warlike-one:engine-scene';
 // Zones de la scène Engine : le hub occupe 0..80 m, l'entraînement est au sud (y ≥ 95 m).
 export const ZONES={hub:{ox:40,oz:40},tuto:{ox:40,oz:171}};
 
-const index=new Map();
-for(const [dir,[prefix,files,extra]] of Object.entries(CATALOG)){for(const f of files)index.set(prefix+f,dir+'/'+f);for(const [id,f] of Object.entries(extra))index.set(id,dir+'/'+f)}
-export const modelPath=id=>index.get(id)||null;
+// Modèles : identifiant Engine → chemin dans l'Asset Store. Fourni par la scène (champ models) ;
+// pour un modèle ajouté dans l'éditeur et absent de cette liste, le jeu interroge le registre de modèles de l'Engine.
+const models=new Map();
+export const modelPath=id=>models.get(id)||null;
 export const modelUrl=id=>{const p=modelPath(id);return p?STORE+p+'.glb':null};
+export function registerModels(map){for(const [id,p] of Object.entries(map||{}))if(typeof p==='string')models.set(id,p)}
+let registry=null;
+const engineRegistry=()=>registry??=import(/* @vite-ignore */ ENGINE+'js/assets/real-models-3d.js');
+export async function resolveModels(entities,{importRegistry=engineRegistry}={}){
+  const missing=[...new Set(entities.flatMap(e=>[e.model3dId,e.assetId]).filter(id=>typeof id==='string'&&!id.startsWith('primitive-')&&!models.has(id)))];
+  if(!missing.length)return 0;
+  try{const reg=await importRegistry();let n=0;for(const id of missing){const a=reg.model3dById(id);if(a?.url?.startsWith('./assets/free/')){models.set(id,a.url.slice(14).replace(/\.glb$/,''));n++}}return n}
+  catch(e){console.warn('Registre de modèles WarLike Engine injoignable',e);return 0}
+}
 
 // Convertit une entité Engine (coin minimal, unités) en objet monde (centre, mètres) dans sa zone.
 export function toWorld(e){
@@ -32,16 +42,21 @@ export function validScene(data){
   if(!list.every(e=>e&&typeof e==='object'&&Number.isFinite(e.x)&&Number.isFinite(e.y)))throw Error('Objets de scène invalides.');
   return list;
 }
-// Scène importée depuis l'Engine (dans ce navigateur) prioritaire, sinon scène officielle du dépôt.
-export async function loadEngineScene(storage=globalThis.localStorage){
-  try{const raw=storage?.getItem(LOCAL_KEY);if(raw)return {entities:validScene(JSON.parse(raw)),source:'import'}}catch{}
-  const res=await fetch(SCENE_URL);if(!res.ok)throw Error('Scène introuvable');return {entities:validScene(await res.json()),source:'officielle'};
+// Ordre : scène importée dans ce navigateur, puis scène en ligne de WarLike Engine, sinon copie de secours.
+const fetchJson=async(url,ms=8000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,cache:'no-cache'});if(!r.ok)throw Error(url+' : '+r.status);return await r.json()}finally{clearTimeout(t)}};
+export async function loadEngineScene(storage=globalThis.localStorage,{fetcher=fetchJson,importRegistry}={}){
+  let out=null;
+  try{const raw=storage?.getItem(LOCAL_KEY);if(raw){const d=JSON.parse(raw);out={entities:validScene(d),models:d.models,source:'import'}}}catch{}
+  if(!out)try{const d=await fetcher(ENGINE_SCENE_URL);out={entities:validScene(d),models:d.models,source:'engine'}}catch(e){console.warn('Scène WarLike Engine injoignable, copie de secours',e)}
+  if(!out){const d=await fetcher(SNAPSHOT_URL);out={entities:validScene(d),models:d.models,source:'copie'}}
+  registerModels(out.models);await resolveModels(out.entities,importRegistry?{importRegistry}:{});
+  return out;
 }
 export function saveImportedScene(text,storage=globalThis.localStorage){
   const list=validScene(JSON.parse(text));
   const keep=['id','name','type','assetId','model3dId','meshShape','x','y','w','h','depth3d','elevation3d','rotation','color','materialRoughness','materialMetallic','visible','collision3d','solid3d','tags','hierarchyGroup','lightType','lightEnabled','lightColor','lightIntensity','lightRange','playable3d'];
   const slim=list.map(e=>Object.fromEntries(keep.filter(k=>e[k]!==undefined).map(k=>[k,e[k]])));
-  storage.setItem(LOCAL_KEY,JSON.stringify(slim));return slim.length;
+  const data=JSON.parse(text);storage.setItem(LOCAL_KEY,JSON.stringify({entities:slim,models:Array.isArray(data)?undefined:data.models}));return slim.length;
 }
 
 // Répartition : objets pilotés par le jeu (joueur, personnages, ennemis, découvertes, logique) et décor rendu tel quel.

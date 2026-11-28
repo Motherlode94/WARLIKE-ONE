@@ -1,7 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {layout,validScene} from '../src/engine-scene.js';
+import {registerModels} from '../src/engine-scene.js';
 import {along,project,PERIMETER,LOOP} from '../src/traffic.js';
-const lay=layout(validScene(JSON.parse(readFileSync(new URL('../assets/scene/warlike-one.scene.json',import.meta.url)))));
+const data=JSON.parse(readFileSync(new URL('../assets/scene/warlike-one.scene.json',import.meta.url)));registerModels(data.models);const lay=layout(validScene(data));
 test('la scène contient des véhicules garés, un bus, une navette et de la circulation',()=>{
   assert.equal(lay.vehicles.length,8);assert.equal(lay.traffic.length,4);
   assert.ok(lay.vehicles.some(o=>/^Bus/.test(o.name)));assert.ok(lay.tuto.some(o=>o.name==='Navette de largage'));

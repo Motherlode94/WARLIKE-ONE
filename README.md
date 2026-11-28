@@ -10,7 +10,7 @@ Character selection: 17 playable characters, all from the WarLike universe — s
 
 ## Éditer le monde dans WarLike Engine (comme UEFN pour Fortnite)
 
-WarLike Engine est l'éditeur, WARLIKE ONE le jeu. Le monde du jeu est lu depuis la scène Engine `assets/scene/warlike-one.scene.json` (copie de `examples/warlike-one/warlike-one.scene.json` du dépôt WarLike-Engine) : sol, districts, tours, lampadaires, arbres, skyline, plateforme d'entraînement, barrières, abris, collisions, positions des personnages, des ennemis, des cibles et des découvertes.
+WarLike Engine est l'éditeur, WARLIKE ONE le jeu, et le jeu dépend de l'Engine : au lancement, il lit la scène **en direct sur le site de l'Engine** (`https://warlike-engine.pages.dev/examples/warlike-one/warlike-one.scene.json`). Sol, districts, tours, lampadaires, arbres, skyline, véhicules, plateforme d'entraînement, barrières, abris, collisions, positions des personnages, des ennemis, des cibles et des découvertes viennent de cette scène. Les modèles 3D sont résolus par la liste `models` de la scène, ou à défaut par le registre de modèles de l'Engine (`js/assets/real-models-3d.js`, chargé depuis le site de l'Engine), puis téléchargés depuis WarLike Asset Stores. `assets/scene/warlike-one.scene.json` n'est qu'une copie de secours, utilisée si l'Engine est injoignable (Carte (M) indique la source).
 
 - Un objet **déplacé, redimensionné, tourné ou recoloré** dans l'Engine bouge de la même façon dans le jeu (district, personnage, fontaine, abri…).
 - Un objet **ajouté** apparaît : primitive (cube, cylindre, sphère, cône), n'importe quel modèle du catalogue de l'Engine (chargé depuis WarLike Asset Stores) et lumières ponctuelles. S'il a une collision, le joueur le contourne.
@@ -18,11 +18,11 @@ WarLike Engine est l'éditeur, WARLIKE ONE le jeu. Le monde du jeu est lu depuis
 - Les **WarLike Originals** (habitat martien, entrepôt, radar, tours de garde, blocs de béton) sont des boîtes étiquetées `wlo:<id>` dans l'Engine ; le jeu y affiche le vrai modèle.
 
 Deux façons de publier :
-1. **Pour tout le monde** : dans le dépôt Engine, `node scripts/build-warlike-one-scene.mjs`, puis copier le JSON dans `assets/scene/`. Pour une scène éditée à la main, l'« Exporter » de l'éditeur remplace aussi ce fichier.
+1. **Pour tout le monde** : modifier la scène dans le dépôt Engine (`js/core/warlike-one-scene.js`, puis `node scripts/build-warlike-one-scene.mjs`, ou remplacer `examples/warlike-one/warlike-one.scene.json` par l'« Exporter » de l'éditeur) et pousser l'Engine : le jeu en ligne l'affiche au prochain chargement, sans toucher à ce dépôt.
 Ouvrir la scène dans l'éditeur : https://warlike-engine.pages.dev/?open=warlike-one (ou bouton « ◈ WARLIKE ONE » du Hub de l'Engine, ou Carte (M) → « Ouvrir cette scène dans WarLike Engine » dans le jeu).
 
 2. **Pour tester tout de suite** : dans l'éditeur, « Exporter » ; dans le jeu, Carte (M) → « Importer une scène (.json) ». La scène importée reste dans ce navigateur ; « Revenir à la scène officielle » l'annule.
 
 Véhicules : voitures garées, bus et navette de largage sont des objets de la scène ; les voitures étiquetées `warlike-one-traffic` roulent sur la boucle de routes (`src/traffic.js`), freinent devant le joueur et klaxonnent.
 
-Ce qui reste piloté par le jeu : le joueur, la circulation, l'animation des personnages, les ennemis et le gardien, l'arme, les découvertes et leurs effets, les portes vers les sites. `tools/build-catalog.mjs` régénère `src/catalog.js` (identifiants des modèles de l'Engine → fichiers de l'Asset Store).
+Ce qui reste piloté par le jeu : le joueur, la circulation, l'animation des personnages, les ennemis et le gardien, l'arme, les découvertes et leurs effets, les portes vers les sites.
