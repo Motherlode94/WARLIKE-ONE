@@ -1,14 +1,16 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WARLIKE ONE</title><link rel="icon" type="image/svg+xml" href="./favicon.svg"><meta name="theme-color" content="#11132a"><link rel="stylesheet" href="./src/style.css"><script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script></head><body>
-<main id="world" aria-label="Monde interactif"></main>
-<header><strong>WARLIKE ONE</strong><small>Your World. Your Tools. Your Rules.</small></header>
-<section id="tuto" hidden aria-live="polite"><h2>Entraînement</h2><ol id="steps"></ol><p id="stepHint"></p></section><div id="hpbar" hidden><span>Santé</span><div><i id="hpfill"></i></div><b id="hpval">100</b><small id="weaponTag">Mains nues</small></div><div id="crosshair" hidden></div><div id="bossbar" hidden><b id="bossname"></b><div><i id="bossfill"></i></div></div><p id="prompt" hidden></p><p id="toast" hidden></p><div id="flash"></div><div id="fade"></div><button id="foundBtn" class="found" title="Journal des découvertes (J)">✦ Découvertes <b id="foundCount">0/0</b></button><dialog id="journal"><h2>Journal des découvertes</h2><p class="lead">Fragments cachés, caisses, secrets : <b id="journalTotal"></b>.</p><ul id="journalList"></ul><button id="journalClose">Fermer</button></dialog><canvas id="minimap" width="168" height="168" aria-label="Mini-carte"></canvas><aside id="hud"><p id="near">Explore la ville</p><div class="row"><button id="enter" disabled>Entrer · E</button><button id="home">Mon district · H</button><button id="camera">FPS / TPS · V</button><button id="map">Carte · M</button></div><p class="help">ZQSD / WASD / flèches · souris pour orienter · Espace saut · Maj sprint · C dash · clic droit pour regarder · P personnage · J journal</p></aside>
-<dialog id="directory"><h2>Carte des districts</h2><div id="apps"></div><section class="engine"><h3>Scène WarLike Engine</h3><p id="sceneSource"></p><a class="button" href="https://warlike-engine.pages.dev/?open=warlike-one" target="_blank" rel="noopener">Ouvrir cette scène dans WarLike Engine</a><label class="button">Importer une scène (.json)<input type="file" id="sceneFile" accept=".json,application/json" hidden></label><button id="sceneReset" hidden>Revenir à la scène officielle</button><p class="help">Dans l’éditeur : ouvrir la scène WARLIKE ONE, modifier ou ajouter des objets, puis « Exporter » et importer le fichier ici.</p></section><button id="sound">Son</button><button id="replay">Revoir l’entraînement</button><button id="close">Fermer</button></dialog>
-<dialog id="select" aria-labelledby="selectTitle"><form method="dialog" id="selectForm">
-<h2 id="selectTitle">Choisis ton personnage</h2>
-<p class="lead">Chaque personnage vient de l’univers WarLike et appartient à un district de l’écosystème : il y apparaît, en porte l’accessoire, et sa balise te ramène chez lui.</p>
-<div class="tabs" role="tablist" id="tabs"></div>
-<div class="roster" id="roster" role="radiogroup" aria-label="Personnages"></div>
-<div class="foot"><label>Pseudo <input id="pseudo" maxlength="16" autocomplete="nickname" placeholder="Optionnel"></label><div class="pick" id="pick"></div><button id="play" value="play" class="main" disabled>Entrer dans la ville</button></div>
-</form></dialog>
-<button id="who" class="who" title="Changer de personnage (P)"><img id="whoImg" alt="" hidden><span><b id="whoName">Choisir un personnage</b><small id="whoHome"></small></span></button><div id="touch"><button id="fireBtn" hidden>Tirer</button><button id="useBtn" hidden>E</button><button id="dashBtn" hidden>Dash</button><button id="jumpBtn">Saut</button><button data-key="ArrowUp">↑</button><button data-key="ArrowLeft">←</button><button data-key="ArrowDown">↓</button><button data-key="ArrowRight">→</button></div>
-<script type="module" src="./src/main.js"></script></body></html>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WARLIKE ONE</title><link rel="icon" type="image/svg+xml" href="./favicon.svg"><meta name="theme-color" content="#11132a">
+<meta name="description" content="WARLIKE ONE, le jeu qui tourne sur WarLike Engine : le même jeu que dans l'éditeur.">
+<style>
+html,body{margin:0;height:100%;background:#0b0d1c;color:#e6e0ff;font:16px system-ui,sans-serif;overflow:hidden}
+#game{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#0b0d1c}
+#loading{position:fixed;inset:0;display:grid;place-content:center;gap:10px;text-align:center;padding:24px;background:#0b0d1c;z-index:2}
+#loading[hidden],#loadingHelp[hidden]{display:none}
+#loading h1{margin:0;font-size:clamp(28px,6vw,54px);letter-spacing:.06em}
+#loading p{margin:0;opacity:.8;max-width:46ch;justify-self:center}
+#loading a{color:#b9a8ff}
+</style></head><body>
+<!-- Le jeu est le lecteur de WarLike Engine : même moteur et même scène que « Tester » dans l'éditeur. -->
+<iframe id="game" title="WARLIKE ONE" allow="fullscreen; gamepad; autoplay; pointer-lock" allowfullscreen></iframe>
+<div id="loading" role="status"><h1>WARLIKE ONE</h1><p id="loadingText">Chargement du moteur WarLike Engine…</p>
+<p id="loadingHelp" hidden>Le moteur met du temps à répondre. <a href="https://warlike-engine.pages.dev/play.html?game=warlike-one">Ouvrir le jeu directement sur WarLike Engine</a> ou <a href="./classic.html">jouer à l’ancienne version</a>.</p></div>
+<script type="module" src="./src/shell.js"></script></body></html>

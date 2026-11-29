@@ -1,5 +1,16 @@
 # WARLIKE ONE
 
+**WARLIKE ONE tourne sur WarLike Engine.** Cette page (`index.html`, `src/shell.js`) intègre le lecteur du moteur (`https://warlike-engine.pages.dev/play.html?game=warlike-one`) : c'est le même jeu que « Tester » dans l'éditeur — même personnage, mêmes règles, même HUD, même physique — et il suit chaque mise à jour de l'Engine sans redéployer ce site. Les modèles viennent du store WarLike (mêmes fichiers que le catalogue de l'Engine, y compris les WarLike Originals).
+
+- **Jouer** : https://warlike-one.pages.dev
+- **Tester sa scène depuis l'éditeur** : dans WarLike Engine, ouvrir la scène WARLIKE ONE, modifier, puis **◈ Jouer dans WARLIKE ONE**. Le jeu s'ouvre avec `?engine=live`, reçoit la scène telle qu'elle est dans l'éditeur (`postMessage`, limité au domaine de l'Engine) et la transmet au lecteur.
+- **Publier pour tout le monde** : modifier `js/core/warlike-one-scene.js` dans le dépôt Engine et pousser l'Engine. Rien à changer ici.
+- **Ancienne version three.js** : conservée sur `/classic.html` (code dans `src/main.js` et les modules voisins). Elle garde ce que la scène de l'Engine ne fait pas encore : choix parmi 17 personnages, circulation, journal des découvertes, portes vers les sites. Le reste de ce fichier la décrit.
+
+`npm install`, `npm run dev`, `npm test`, `npm run build` (deux pages : `index.html` et `classic.html`).
+
+## Ancienne version three.js (`classic.html`)
+
 Playable web hub prototype. Run npm install and npm run dev. ZQSD/WASD/arrows move, Shift sprints, Space jumps, C dashes, mouse (pointer lock or right-button drag, or touch drag) looks around and up/down, E interacts, V toggles FPS/TPS, M opens the map directory. Mobile directional controls included.
 
 First map — training world: the player lands on a floating platform in front of the WARLIKE ONE skyline and learns, zone by zone (energy gates open as objectives are met), to move, pick up a blaster, aim at targets, fight two drones and a walker (dodgeable shots, cover blocks, health bars), heal with a med-kit, defeat the door guardian (boss with three-shot volleys; dash makes you briefly invulnerable), then walks through the WARLIKE ONE door into the hub. Aiming follows the crosshair (camera ray with light assist, over-the-shoulder camera, red crosshair when on target); the blaster follows the character's right hand and points at the crosshair. Completion is saved; « Revoir l’entraînement » is in the map dialog. `?qa=N` starts at step N for visual checks.
