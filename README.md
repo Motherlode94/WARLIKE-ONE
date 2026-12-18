@@ -39,3 +39,7 @@ Ouvrir la scène dans l'éditeur : https://warlike-engine.pages.dev/?open=warlik
 Véhicules : voitures garées, bus et navette de largage sont des objets de la scène ; les voitures étiquetées `warlike-one-traffic` roulent sur la boucle de routes (`src/traffic.js`), freinent devant le joueur et klaxonnent.
 
 Ce qui reste piloté par le jeu : le joueur, la circulation, l'animation des personnages, les ennemis et le gardien, l'arme, les découvertes et leurs effets, les portes vers les sites.
+
+## Version et politique de sécurité
+
+Version 0.1.0 (`package.json`). Le site est servi avec la politique de `public/_headers`, que Vite copie dans `dist/` : le code vient de ce site et de WarLike Engine (seul site intégrable dans un cadre), les modèles de WarLike Asset Stores, et rien d'ailleurs. `npm test` lance aussi `test/policy.test.js`.

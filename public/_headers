@@ -1,0 +1,8 @@
+# WARLIKE ONE : le code vient de ce site et de WarLike Engine, dont la page d'accueil intègre le lecteur dans un cadre (frame-src)
+# et dont classic.html charge la scène et un script. Les modèles viennent de WarLike Asset Stores. Aucun autre site.
+# L'empreinte autorise la table d'import écrite dans classic.html ; test/policy.test.js la recalcule.
+# Ce fichier est dans public/ : Vite le copie tel quel dans dist/, le dossier publié.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://warlike-engine.pages.dev 'sha256-gh7NRJ7MEWdYUGMcXx0SUMJY93gUi2UqlztG1amlvwA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://warlike-asset-stores.pages.dev; media-src 'self' blob: https://warlike-asset-stores.pages.dev; connect-src 'self' blob: data: https://warlike-engine.pages.dev https://warlike-asset-stores.pages.dev; frame-src https://warlike-engine.pages.dev; object-src 'none'; base-uri 'self'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer

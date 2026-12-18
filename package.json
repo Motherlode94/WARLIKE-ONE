@@ -1,6 +1,8 @@
 {
   "name": "warlike-one",
+  "version": "0.1.0",
   "private": true,
+  "description": "WARLIKE ONE, jeu qui tourne sur WarLike Engine",
   "type": "module",
   "scripts": {
     "dev": "vite",
